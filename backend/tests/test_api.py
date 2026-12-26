@@ -50,6 +50,29 @@ def test_reports_are_rate_limited(client):
     assert codes[:8] == [200] * 8 and codes[-1] == 429
 
 
+def test_a_faked_address_cannot_flood_a_board(client):
+    one, two = (client.post("/api/workspaces", json={"dataset": "live"}).json()["code"] for _ in range(2))
+
+    def post(code: str, n: int) -> int:
+        return client.post(f"/api/report/{code}", json={"text": "hello there"}, headers={"X-Forwarded-For": f"10.1.{n // 250}.{n % 250}"}).status_code
+
+    codes = [post(one, n) for n in range(130)]
+    assert codes.count(200) == 120 and codes[-1] == 429
+    assert post(two, 999) == 200, "a flood on one board must not close another"
+
+
+def test_only_a_trusted_proxy_is_believed(client, monkeypatch):
+    def seen(header: str | None, hops: int | None) -> str:
+        monkeypatch.setattr(settings(), "trusted_proxies", hops)
+        headers = [(b"x-forwarded-for", header.encode())] if header else []
+        return main.sender(main.Request({"type": "http", "headers": headers, "client": ("9.9.9.9", 1)}))
+
+    assert seen("fake, 5.5.5.5", 1) == "5.5.5.5"
+    assert seen("fake, 5.5.5.5, 7.7.7.7", 2) == "5.5.5.5"
+    assert seen("fake", 0) == seen(None, 1) == "9.9.9.9"
+    assert seen("5.5.5.5, 7.7.7.7", None) == "5.5.5.5"
+
+
 def test_bad_input_is_refused(client):
     s = client.post("/api/workspaces", json={"dataset": "live"}).json()
     assert client.post(f"/api/report/{s['code']}", json={"text": "x" * 2000}).status_code == 422

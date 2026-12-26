@@ -87,15 +87,34 @@ async def refused(_: Request, err: Refused) -> JSONResponse:
 _hits: dict[str, deque[float]] = defaultdict(deque)
 
 
-def limit(name: str, count: int, seconds: int):
+def sender(request: Request) -> str:
+    """The caller's address. The first address in X-Forwarded-For is only what the caller claims, so where the number of
+    proxies is known, the one written by the outermost trusted proxy is used instead."""
+    chain = [x.strip() for x in request.headers.get("x-forwarded-for", "").split(",") if x.strip()]
+    hops = settings().trusted_proxies
+    if chain and hops is None:
+        return chain[0]
+    if chain and hops:
+        return chain[-min(hops, len(chain))]
+    return request.client.host if request.client else ""
+
+
+def limit(name: str, count: int, seconds: int, board: int = 0, server: int = 0):
+    """At most `count` calls from one sender. `board` and `server` are limits for everyone together, which a sender
+    cannot get around by claiming to be someone else. Refused calls do not count towards them."""
+
     def check(request: Request) -> None:
-        who = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "")).split(",")[0].strip()
-        log, now = _hits[f"{name}:{who}"], time.time()
-        while log and now - log[0] > seconds:
-            log.popleft()
-        if len(log) >= count:
-            raise HTTPException(429, "Too many requests. Wait a minute and try again.")
-        log.append(now)
+        now = time.time()
+        place = request.path_params.get("code") or request.path_params.get("wid")
+        caps = [(f"{name}:from:{sender(request)}", count), (f"{name}:board:{place}", board), (f"{name}:server", server)]
+        logs = [(_hits[key], cap) for key, cap in caps if cap]
+        for log, cap in logs:
+            while log and now - log[0] > seconds:
+                log.popleft()
+            if len(log) >= cap:
+                raise HTTPException(429, "Too many requests. Wait a minute and try again.")
+        for log, _ in logs:
+            log.append(now)
         if len(_hits) > 5000:
             for key in [k for k, v in _hits.items() if not v or now - v[-1] > 3600]:
                 del _hits[key]
@@ -202,7 +221,7 @@ def places(q: str, near: str | None = None) -> list[dict]:
     return [{"name": p.name, "district": p.district, "state": p.state, "lat": p.lat, "lon": p.lon} for p in gazetteer().search(q[:60], focus=near)]
 
 
-@app.post("/api/workspaces", dependencies=[limit("create", 40, 3600)])
+@app.post("/api/workspaces", dependencies=[limit("create", 40, 3600, server=600)])
 async def create(body: Start, request: Request) -> dict:
     ws = await request.app.state.store.create(body.dataset)
     return ws.state()
@@ -249,7 +268,7 @@ async def _receive(ws: Workspace, body: Report, source: Literal["report", "webho
     return {"message": message.model_dump(), "incident": incident.model_dump() if incident else None}
 
 
-@app.post("/api/workspaces/{wid}/messages", dependencies=[limit("message", 20, 60)])
+@app.post("/api/workspaces/{wid}/messages", dependencies=[limit("message", 20, 60, board=120)])
 async def add_message(body: Report, ws: Board) -> dict:
     return await _receive(ws, body, "report")
 
@@ -259,7 +278,7 @@ async def report_info(ws: Inbox) -> dict:
     return {"open": True, "dataset": ws.replay.dataset}
 
 
-@app.post("/api/report/{code}", dependencies=[limit("report", 8, 60)])
+@app.post("/api/report/{code}", dependencies=[limit("report", 8, 60, board=120)])
 async def report(body: Report, ws: Inbox) -> dict:
     """The public form. Says only what the sender needs to know, never what is on the board."""
     m = (await _receive(ws, body, "report"))["message"]
@@ -267,7 +286,7 @@ async def report(body: Report, ws: Inbox) -> dict:
     return {"received": True, "understood": m["decision"]["keep"], "language": m["language"], "needs": x["needs"], "people": x["people"], "place": x["location"]["name"], "state": x["location"]["state"], "unsure": x["location"]["unsure"], "precision": x["location"]["precision"]}
 
 
-@app.post("/api/hooks/{code}", dependencies=[limit("hook", 120, 60)])
+@app.post("/api/hooks/{code}", dependencies=[limit("hook", 120, 60, board=240)])
 async def hook(body: Report, ws: Inbox, x_webhook_token: Annotated[str, Header()] = "") -> dict:
     """For message sources such as an SMS gateway or a chat bot. Needs WEBHOOK_TOKEN to be set."""
     secret = settings().webhook_token

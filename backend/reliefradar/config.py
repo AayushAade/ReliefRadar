@@ -24,6 +24,7 @@ class Settings(BaseSettings):
 
     phone_secret: str = ""
     webhook_token: str = ""
+    trusted_proxies: int | None = None  # Proxies in front of the server. None: not known.
     allowed_origins: str = "http://localhost:5173"
     data_dir: Path = BACKEND / "var"
     frontend_dir: Path = BACKEND.parent / "frontend/dist"
