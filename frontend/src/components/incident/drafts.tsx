@@ -5,8 +5,6 @@ import { useBoard } from "@/lib/store";
 import type { Incident, Language } from "@/lib/types";
 import { Button, cx, IconButton, useCopy } from "../ui";
 
-const ORDER: Language[] = ["en", "ml", "hi"];
-
 export function Drafts({ incident }: { incident: Incident }) {
   const save = useBoard((s) => s.editReply);
   const busy = useBoard((s) => s.busy);
@@ -18,9 +16,11 @@ export function Drafts({ incident }: { incident: Incident }) {
   useEffect(() => {
     if (open) area.current?.focus();
   }, [open]);
-  const wanted = ORDER.filter((l) => incident.languages.includes(l));
   const locked = incident.reply_approved || !isOpen(incident);
-  const rows = [...wanted, ...ORDER.filter((l) => !wanted.includes(l))];
+  // The languages people wrote in come first.
+  const drafts = Object.keys(incident.replies) as Language[];
+  const rows = [...drafts.filter((l) => incident.languages.includes(l)), ...drafts.filter((l) => !incident.languages.includes(l))];
+  const words = (l: Language) => incident.replies[l] ?? "";
 
   return (
     <section aria-label="Draft replies">
@@ -31,7 +31,7 @@ export function Drafts({ incident }: { incident: Incident }) {
           look="quiet"
           icon={copied === "all" ? Check : Copy}
           className="-mr-2 ml-auto"
-          onClick={() => copy("all", rows.map((l) => `${LANGUAGE[l].own}\n${incident.replies[l]}`).join("\n\n"))}
+          onClick={() => copy("all", rows.map((l) => `${LANGUAGE[l].own}\n${words(l)}`).join("\n\n"))}
         >
           {copied === "all" ? "Copied" : "Copy all"}
         </Button>
@@ -60,7 +60,7 @@ export function Drafts({ incident }: { incident: Incident }) {
                     icon={Pencil}
                     className="size-7 max-md:size-11"
                     onClick={() => {
-                      setText(incident.replies[l]);
+                      setText(words(l));
                       setOpen(l);
                     }}
                   />
@@ -69,7 +69,7 @@ export function Drafts({ incident }: { incident: Incident }) {
                   label={copied === l ? "Copied" : `Copy the ${LANGUAGE[l].name} draft`}
                   icon={copied === l ? Check : Copy}
                   className={cx("size-7 max-md:size-11", copied === l && "text-ok")}
-                  onClick={() => copy(l, incident.replies[l])}
+                  onClick={() => copy(l, words(l))}
                 />
               </span>
             </div>
@@ -94,7 +94,7 @@ export function Drafts({ incident }: { incident: Incident }) {
                     size="sm"
                     look="primary"
                     busy={busy === "reply"}
-                    disabled={!text.trim() || text === incident.replies[l]}
+                    disabled={!text.trim() || text === words(l)}
                     onClick={async () => (await save(incident.id, l, text.trim())) && setOpen(null)}
                   >
                     Save reply
@@ -103,13 +103,15 @@ export function Drafts({ incident }: { incident: Incident }) {
               </div>
             ) : (
               <p lang={l} className="line-clamp-2 text-[13px] text-ink hover:line-clamp-none focus-within:line-clamp-none">
-                {incident.replies[l]}
+                {words(l)}
               </p>
             )}
           </div>
         ))}
       </div>
-      <p className="mt-2 text-xs text-ink3">ReliefRadar never sends these. Copy one and reply through your own channel. Have a native speaker check edits.</p>
+      <p className="mt-2 text-xs text-ink3">
+        ReliefRadar never sends these. Copy one and reply through your own channel. No native speaker has checked the wording outside English yet, so have someone read it first.
+      </p>
     </section>
   );
 }

@@ -168,7 +168,7 @@ export default function Incidents() {
                       </button>
                       <span className="block text-xs text-ink2">
                         {i.id}
-                        {i.location.district && `, ${i.location.district}`}
+                        {i.location.state && `, ${i.location.state}`}
                       </span>
                     </td>
                     <td className="max-md:order-3 max-md:text-xs">{people(i)}</td>

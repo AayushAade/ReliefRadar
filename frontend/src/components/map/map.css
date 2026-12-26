@@ -68,7 +68,6 @@
   color: #f3f6fc;
   font:
     500 12px/1.4 "Inter Variable",
-    "Noto Sans Malayalam Variable",
     sans-serif;
   text-align: left;
   pointer-events: none;
@@ -106,6 +105,16 @@
   width: 14px;
   height: 14px;
 }
+/* From far away a hundred team badges would hide the incidents. */
+[data-far="true"] .rr-team {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #6fe3bd;
+}
+[data-far="true"] .rr-team svg {
+  display: none;
+}
 .maplibregl-map {
   font: inherit;
   background: #070d18;
@@ -115,6 +124,10 @@
   color: #a3b0c2;
   border-radius: 9px;
   font-size: 10.5px;
+}
+/* Leaves room for the map buttons in the other corner. */
+.maplibregl-ctrl-bottom-right {
+  max-width: calc(100% - 68px);
 }
 .maplibregl-ctrl-attrib a {
   color: #a8d4ff !important;

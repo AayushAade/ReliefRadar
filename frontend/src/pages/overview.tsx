@@ -31,7 +31,7 @@ function Figure({
   color: string;
 }) {
   return (
-    <div className="panel relative flex h-[84px] min-w-0 items-center gap-3 overflow-hidden !rounded-[14px] px-4">
+    <div className="panel relative flex h-[84px] min-w-0 items-center gap-3 overflow-hidden !rounded-[14px] px-4 max-sm:gap-2.5 max-sm:px-3">
       <span className={cx("grid size-10 shrink-0 place-items-center rounded-[10px]", tone)}>
         <Icon className="size-5" aria-hidden />
       </span>
@@ -39,7 +39,7 @@ function Figure({
         <p className="text-[28px] leading-none font-bold tracking-[-0.02em]">
           <Count value={value} />
         </p>
-        <p className="mt-1.5 truncate text-xs text-ink2" title={note}>
+        <p className="mt-1.5 text-xs text-ink2 max-sm:text-[11px] max-sm:leading-tight sm:truncate" title={note}>
           {label}
         </p>
       </div>
@@ -165,12 +165,12 @@ export default function Overview() {
   const shown = incidents.find((i) => i.id === selected) ?? queue[0] ?? null;
 
   return (
-    <div className="grid gap-3 xl:gap-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 xl:gap-4">
       <h1 className="sr-only">Overview</h1>
       <Figures />
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(350px,33%)] xl:gap-4 2xl:grid-cols-[minmax(0,1fr)_440px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(350px,33%)] xl:gap-4 2xl:grid-cols-[minmax(0,1fr)_440px]">
         <Panel
-          title={region ? `${region} relief map` : "Kerala relief map"}
+          title={region ? `${region} relief map` : "India relief map"}
           icon={Layers}
           className="board-top overflow-hidden"
           bodyClass="relative"
@@ -181,7 +181,7 @@ export default function Overview() {
           }
         >
           <Suspense fallback={<div className="skeleton h-full !rounded-none" />}>
-            <ReliefMap incidents={incidents} selected={shown?.id ?? null} onSelect={select} region={region} onRegion={setRegion} className="absolute inset-0" />
+            <ReliefMap incidents={incidents} selected={shown?.id ?? null} follow={!!selected} onSelect={select} region={region} onRegion={setRegion} className="absolute inset-0" />
           </Suspense>
         </Panel>
         <section aria-label="Selected incident" className="panel board-top overflow-hidden max-lg:!h-auto max-lg:max-h-[80dvh]">
@@ -194,7 +194,7 @@ export default function Overview() {
           )}
         </section>
       </div>
-      <div className="grid gap-3 lg:grid-cols-2 xl:gap-4 board:grid-cols-[1fr_1fr_1.35fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-2 xl:gap-4 board:grid-cols-[1fr_1fr_1.35fr]">
         <Panel
           title="Live Feed"
           icon={Activity}

@@ -3,14 +3,16 @@ import { useRef, useState } from "react";
 import { MessageText } from "@/components/feed/message";
 import { Button, PriorityBadge } from "@/components/ui";
 import { api } from "@/lib/api";
-import { LANGUAGE, list, NEED, outcome, people, place } from "@/lib/format";
+import { LANGUAGE, list, located, NEED, outcome, people, place } from "@/lib/format";
 import type { Incident, Message } from "@/lib/types";
 
 const SAMPLES: { lang: string; text: string }[] = [
-  { lang: "en", text: "Water is entering our house near the temple in Aranmula. 5 of us with a baby, please send a boat" },
-  { lang: "ml", text: "ആലുവയിൽ ഞങ്ങൾ 8 പേർ ടെറസിൽ കുടുങ്ങി, വെള്ളം ഉയരുന്നു" },
-  { lang: "hi", text: "कोझिकोड में दादी को दवा चाहिए, सड़क बंद है" },
-  { lang: "en", text: "Praying for all our brothers and sisters in Kerala" },
+  { lang: "en", text: "Water is entering our house near the temple in Majuli. 5 of us with a baby, please send a boat" },
+  { lang: "hi", text: "दरभंगा में दादी को दवा चाहिए, सड़क बंद है" },
+  { lang: "ta", text: "வேளச்சேரியில் 8 பேர் மொட்டை மாடியில் சிக்கியுள்ளோம், தண்ணீர் ஏறுகிறது" },
+  { lang: "bn", text: "ঘাটালে আমরা ৬ জন ছাদে আটকে আছি, জল বাড়ছে, নৌকা পাঠান" },
+  { lang: "en", text: "9 people stuck on a rooftop in Rampur, please send help" },
+  { lang: "en", text: "Praying for all our brothers and sisters in Assam" },
 ];
 
 /** Sends the visitor's own message through the real pipeline, on a board of their own. */
@@ -45,7 +47,7 @@ export function TryIt() {
         }}
       >
         <label htmlFor="try" className="mb-2 block text-[15px] font-medium">
-          A message, in English, Malayalam or Hindi
+          A message, in English or any major Indian language
         </label>
         <textarea
           id="try"
@@ -58,7 +60,7 @@ export function TryIt() {
           className="field !rounded-[14px] !p-4 !text-[17px] !leading-relaxed"
         />
         <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Examples">
-          {["English", "മലയാളം", "हिन्दी", "Not a plea"].map((name, i) => (
+          {["English", "हिन्दी", "தமிழ்", "বাংলা", "A shared name", "Not a plea"].map((name, i) => (
             <button
               key={name}
               type="button"
@@ -114,7 +116,10 @@ export function TryIt() {
                     {x.vulnerable.length > 0 && <span className="text-ink2">, including {list(x.vulnerable).toLowerCase()}</span>}
                   </dd>
                   <dt className="text-ink3">Place</dt>
-                  <dd>{place(x.location)}</dd>
+                  <dd>
+                    {place(x.location)}
+                    {x.location.unsure && <span className="block text-[14px] text-ink2">{located(x.location)}.</span>}
+                  </dd>
                 </dl>
                 {read.incident && (
                   <div className="mt-5 flex items-center gap-3 rounded-card border border-line bg-panel2 p-3.5">

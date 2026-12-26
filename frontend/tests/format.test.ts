@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ago, because, byUrgency, clock, headline, list, people, pieces, place, plural } from "../src/lib/format.ts";
+import { ago, because, byUrgency, clock, headline, list, located, people, pieces, place, plural } from "../src/lib/format.ts";
 import type { Incident, Location } from "../src/lib/types.ts";
 
 const at = (l: Partial<Location>): Location =>
-  ({ name: null, district: null, lat: null, lon: null, precision: "none", radius_km: null, landmark: null, matched: null, ...l }) as Location;
+  ({ name: null, district: null, lat: null, lon: null, precision: "none", radius_km: null, state: null, also: 0, unsure: null, choices: 0, ...l }) as Location;
 const incident = (x: Partial<Incident>) =>
   ({ id: "RR-1001", score: 10, created_at: 0, needs: [], people: null, families: null, area_report: false, location: at({}), ...x }) as Incident;
 
@@ -30,11 +30,22 @@ test("counts say what is known and admit what is not", () => {
 });
 
 test("a place is named as precisely as it is known", () => {
-  assert.equal(place(at({ name: "Aluva", district: "Ernakulam" })), "Aluva, Ernakulam");
-  assert.equal(place(at({ name: "Wayanad", district: "Wayanad" })), "Wayanad district");
+  assert.equal(place(at({ name: "Aluva", district: "Ernakulam", state: "Kerala", precision: "place" })), "Aluva, Ernakulam, Kerala");
+  assert.equal(place(at({ name: "Wayanad", district: "Wayanad", state: "Kerala", precision: "district" })), "Wayanad district, Kerala");
+  assert.equal(place(at({ name: "Vadodara", district: "Vadodara", state: "Gujarat", precision: "place" })), "Vadodara, Gujarat");
+  assert.equal(place(at({ name: "Delhi", district: "Central Delhi", state: "Delhi", precision: "place" })), "Delhi, Central Delhi");
+  assert.equal(place(at({ state: "Bihar" })), "Somewhere in Bihar");
   assert.equal(place(at({})), "Location unknown");
   assert.equal(headline(incident({})), "Help needed, place unknown");
   assert.equal(headline(incident({ needs: ["rescue"], location: at({ name: "Ranni", district: "Pathanamthitta" }) })), "Rescue needed in Ranni");
+});
+
+test("a name shared by many places is never shown as if it were known", () => {
+  const l = at({ unsure: "Rampur", choices: 1013 });
+  assert.equal(place(l), "Rampur, exact place not confirmed");
+  assert.equal(located(l), "1,013 places in India are called Rampur. Ask which one");
+  assert.equal(located(at({ unsure: "Rampur", choices: 3, state: "Bihar" })), "3 places in Bihar are called Rampur. Ask which one");
+  assert.equal(headline(incident({ needs: ["rescue"], location: l })), "Rescue needed in Rampur, place unclear");
 });
 
 test("the queue puts urgency first, then the longest wait", () => {

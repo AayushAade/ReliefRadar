@@ -2,9 +2,20 @@
 @import "@fontsource-variable/inter/index.css";
 @import "@fontsource-variable/noto-sans-malayalam/index.css";
 @import "@fontsource-variable/noto-sans-devanagari/index.css";
+@import "@fontsource-variable/noto-sans-tamil/index.css";
+@import "@fontsource-variable/noto-sans-telugu/index.css";
+@import "@fontsource-variable/noto-sans-kannada/index.css";
+@import "@fontsource-variable/noto-sans-bengali/index.css";
+@import "@fontsource-variable/noto-sans-gujarati/index.css";
+@import "@fontsource-variable/noto-sans-oriya/index.css";
+@import "@fontsource-variable/noto-sans-gurmukhi/index.css";
+@import "@fontsource-variable/noto-nastaliq-urdu/index.css";
 
 @theme {
-  --font-sans: "Inter Variable", "Noto Sans Malayalam Variable", "Noto Sans Devanagari Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans:
+    "Inter Variable", "Noto Sans Malayalam Variable", "Noto Sans Devanagari Variable", "Noto Sans Tamil Variable", "Noto Sans Telugu Variable", "Noto Sans Kannada Variable",
+    "Noto Sans Bengali Variable", "Noto Sans Gujarati Variable", "Noto Sans Oriya Variable", "Noto Sans Gurmukhi Variable", "Noto Nastaliq Urdu Variable", ui-sans-serif, system-ui,
+    sans-serif;
 
   --color-bg: #080d18;
   --color-side: #0b1220;
@@ -70,11 +81,24 @@
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
-  :lang(ml) {
+  :lang(ml),
+  :lang(ta),
+  :lang(te),
+  :lang(kn) {
     line-height: 1.65;
   }
-  :lang(hi) {
+  :lang(hi),
+  :lang(mr),
+  :lang(bn),
+  :lang(as),
+  :lang(gu),
+  :lang(or),
+  :lang(pa) {
     line-height: 1.6;
+  }
+  :lang(ur) {
+    line-height: 2;
+    direction: rtl;
   }
   dialog:modal {
     overscroll-behavior: contain;

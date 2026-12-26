@@ -7,7 +7,7 @@ import type { IncidentStatus, Language, Priority } from "@/lib/types";
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" ");
 
 const LOOK = {
-  primary: "bg-[#2583e0] text-white hover:bg-[#3590ec] font-semibold",
+  primary: "bg-[#1d6fc7] text-white hover:bg-[#2479d4] font-semibold",
   act: "text-white font-semibold bg-[linear-gradient(100deg,#c2540a_0%,#c03a5c_52%,#7a3fd6_100%)] hover:brightness-110",
   plain: "border border-line bg-panel2 text-ink hover:border-line2 hover:bg-hover",
   quiet: "text-ink2 hover:bg-hover hover:text-ink",
@@ -81,7 +81,23 @@ export function StatusText({ value, className }: { value: IncidentStatus; classN
   );
 }
 
-const LANGUAGE_LOOK: Record<Language, string> = { en: "bg-[#12385f] text-[#9ad2ff]", ml: "bg-[#10403c] text-[#7fe3cf]", hi: "bg-[#33265f] text-[#c6b5ff]" };
+/** The letters say which language it is. The colour only separates neighbours in a list. */
+const LANGUAGE_LOOK: Record<Language, string> = {
+  en: "bg-[#12385f] text-[#9ad2ff]",
+  ml: "bg-[#10403c] text-[#7fe3cf]",
+  hi: "bg-[#33265f] text-[#c6b5ff]",
+  mr: "bg-[#33265f] text-[#c6b5ff]",
+  gu: "bg-[#33265f] text-[#c6b5ff]",
+  pa: "bg-[#33265f] text-[#c6b5ff]",
+  ta: "bg-[#10403c] text-[#7fe3cf]",
+  te: "bg-[#10403c] text-[#7fe3cf]",
+  kn: "bg-[#10403c] text-[#7fe3cf]",
+  bn: "bg-[#4a2350] text-[#efb4f2]",
+  as: "bg-[#4a2350] text-[#efb4f2]",
+  or: "bg-[#4a2350] text-[#efb4f2]",
+  ur: "bg-[#33265f] text-[#c6b5ff]",
+  xx: "bg-[#2a3648] text-[#d5deea]",
+};
 export function LanguageTag({ value, className }: { value: Language; className?: string }) {
   return (
     <span title={LANGUAGE[value].name} className={cx("grid size-7 shrink-0 place-items-center rounded-icon text-[11px] font-bold", LANGUAGE_LOOK[value], className)}>
@@ -178,7 +194,7 @@ export function Segmented<T extends string>({
             (e.currentTarget.parentElement?.children[next] as HTMLElement).focus();
           }}
           className={cx(
-            "press h-7 rounded-[7px] px-2.5 text-xs font-medium whitespace-nowrap max-md:h-10 max-md:px-3.5",
+            "press h-7 rounded-[7px] px-2.5 text-xs font-medium whitespace-nowrap max-md:h-10 max-md:px-3",
             o.value === value ? "bg-[#1f4f86] text-white" : "text-ink2 hover:text-ink",
           )}
         >

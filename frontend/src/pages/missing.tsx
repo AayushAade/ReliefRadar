@@ -10,7 +10,7 @@ function Card({ title, text, reload }: { title: string; text: string; reload?: b
         <p className="mt-2 text-sm text-ink2">{text}</p>
         <div className="mt-6 flex justify-center gap-2">
           {reload && (
-            <button type="button" onClick={() => location.reload()} className="press h-11 rounded-control bg-[#2583e0] px-5 text-sm font-semibold text-white">
+            <button type="button" onClick={() => location.reload()} className="press h-11 rounded-control bg-[#1d6fc7] px-5 text-sm font-semibold text-white">
               Reload
             </button>
           )}

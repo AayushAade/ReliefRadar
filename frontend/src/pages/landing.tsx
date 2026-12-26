@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { Wordmark } from "@/components/ui/logo";
 import { api } from "@/lib/api";
 import { useTitle } from "@/lib/use";
+import { PLACES, RESULTS } from "@/landing/results";
 import { Story } from "@/landing/story";
 import { TryIt } from "@/landing/try-it";
 
@@ -61,7 +62,7 @@ function Status() {
   return (
     <p className="mb-6 inline-flex h-8 items-center gap-2 rounded-full border border-line bg-panel/80 px-3.5 text-[13px] font-medium text-ink2" role="status">
       <span className={`size-2 rounded-full ${up ? "bg-live" : "bg-info"}`} />
-      {up ? "Running now" : "Flood response for Kerala"}
+      {up ? "Running now" : "Flood response for India"}
     </p>
   );
 }
@@ -74,9 +75,11 @@ const Hero = () => (
       <br />
       to <span className="text-[#5fbbff]">Safety</span>
     </h1>
-    <p className="lp-copy mt-6 max-w-[46ch]">ReliefRadar turns scattered flood messages in three languages into ranked, mapped rescue incidents that a coordinator can act on.</p>
+    <p className="lp-copy mt-6 max-w-[46ch]">
+      ReliefRadar turns scattered flood messages from anywhere in India into ranked, mapped rescue incidents that a coordinator can act on.
+    </p>
     <div className="mt-8 flex flex-wrap gap-3">
-      <Link to="/dashboard" className={`${cta} bg-[#2583e0] text-white hover:bg-[#3590ec]`}>
+      <Link to="/dashboard" className={`${cta} bg-[#1d6fc7] text-white hover:bg-[#2479d4]`}>
         Open the dashboard
       </Link>
       <a href="#how" className={`${cta} border border-line2 bg-panel/70 hover:bg-hover`}>
@@ -88,8 +91,14 @@ const Hero = () => (
 );
 
 const FEATURES = [
-  ["Three languages, and the mix between them", "English, Malayalam and Hindi, in their own scripts or in Latin letters. Every reading shows the words it came from."],
-  ["6,380 Kerala places, spelt many ways", "Towns, villages and wards in all fourteen districts, matched through spelling variants and Malayalam word endings."],
+  [
+    "Twelve languages, and a person for the rest",
+    "English, Hindi and Malayalam are tested most. Tamil, Telugu, Kannada, Bengali, Assamese, Marathi, Gujarati, Odia and Punjabi use shorter word lists. A message it cannot read goes to a person, not to the bin.",
+  ],
+  [
+    `${PLACES} places, in every state`,
+    "Cities, towns and villages, matched through old names, spelling variants and word endings. When a name fits several places equally well, it asks which one.",
+  ],
   ["Reports that belong together, together", "Place, landmark, head count and phone number decide a match. You can see the reasons and pull a report back out."],
   ["A score you can check", "Need, danger, people at risk, numbers, waiting time and reports add up to 100. Nothing is hidden in a model."],
   ["Teams ranked by fit and distance", "The nearest unit with the right skills comes first. The roster here is a demonstration, and says so."],
@@ -98,8 +107,11 @@ const FEATURES = [
 
 const PIPELINE = [
   ["Hide", "Phone numbers, names and links are masked first."],
-  ["Read", "Keyword rules in three languages. Gemini can assist when a key is set."],
-  ["Filter", "A small model trained on 6,402 real flood tweets. A safety rule overrides it when someone is clearly in danger."],
+  ["Read", "Keyword rules in twelve languages. Gemini can assist when a key is set."],
+  [
+    "Filter",
+    `A small model trained on ${RESULTS.trained.toLocaleString("en-IN")} real tweets from ${RESULTS.events} floods and storms. A safety rule overrides it when someone is clearly in danger.`,
+  ],
   ["Place", "Matched to a gazetteer built from GeoNames. A language model never supplies coordinates."],
   ["Merge", "Evidence for and against. Doubt keeps reports apart."],
   ["Rank", "An open score out of 100."],
@@ -110,7 +122,7 @@ export default function Landing() {
   useTitle("ReliefRadar — From Signals to Safety");
   return (
     <div className="lp">
-      <a href="#main" className="sr-only z-50 rounded-control bg-[#2583e0] px-4 py-2 font-semibold text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
+      <a href="#main" className="sr-only z-50 rounded-control bg-[#1d6fc7] px-4 py-2 font-semibold text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
         Skip to the content
       </a>
       <Header />
@@ -123,7 +135,7 @@ export default function Landing() {
               One view, a clearer picture
             </h2>
             <p className="lp-copy mt-5 max-w-[60ch]">
-              Every incident, where it is, how urgent it is and what happens next. This is the real dashboard, replaying 40 test messages.
+              Every incident, where it is, how urgent it is and what happens next. This is the real dashboard, replaying 40 test messages from 14 states.
             </p>
             <Link to="/dashboard" className="group mt-12 block" aria-label="Open the dashboard">
               <img
@@ -132,7 +144,7 @@ export default function Landing() {
                 height={1800}
                 loading="lazy"
                 decoding="async"
-                alt="The ReliefRadar dashboard: a satellite map of Kerala with incidents, the most urgent incident open beside it, and the message feed, priority queue and trend below."
+                alt="The ReliefRadar dashboard: a satellite map of India with incidents, the most urgent incident open beside it, and the message feed, priority queue and trend below."
                 className="lp-tilt h-auto w-full rounded-[14px] border border-line2 shadow-[0_60px_120px_-40px_rgb(0_0_0/0.9)]"
               />
             </Link>
@@ -174,19 +186,22 @@ export default function Landing() {
               <div>
                 <p className="lp-h3">Sorting real tweets</p>
                 <p className="lp-copy mt-2 !text-[16px]">
-                  On 1,582 tweets from the 2018 Kerala floods that it had not been trained on, the filter agreed with human labels 75% of the time. Keywords alone managed 57%.
+                  On {RESULTS.tested.toLocaleString("en-IN")} tweets from the 2018 Kerala floods that it had not been trained on, the filter agreed with human labels{" "}
+                  {Math.round(RESULTS.accuracy * 100)}% of the time. Keywords alone managed {Math.round(RESULTS.keywordAccuracy * 100)}%. Trained again without a single tweet from
+                  Kerala, it still beat them, which is what a new flood somewhere else would look like.
                 </p>
                 <table className="mt-6 w-full text-[15px]">
                   <caption className="sr-only">Weighted F1 score on real tweets</caption>
                   <tbody>
                     {(
                       [
-                        ["ReliefRadar's filter", 0.734, "#2F9BEA"],
-                        ["Keywords only", 0.51, "#6B7C95"],
+                        ["ReliefRadar's filter", RESULTS.f1, "#2F9BEA"],
+                        ["Kerala left out of training", RESULTS.newPlaceF1, "#2F9BEA"],
+                        ["Keywords only", RESULTS.keywordF1, "#6B7C95"],
                       ] as const
                     ).map(([name, v, color]) => (
                       <tr key={name}>
-                        <th scope="row" className="w-[168px] py-2 pr-4 text-left font-normal text-ink2">
+                        <th scope="row" className="w-[200px] py-2 pr-4 text-left font-normal text-ink2">
                           {name}
                         </th>
                         <td className="py-2">
@@ -202,13 +217,14 @@ export default function Landing() {
               <div>
                 <p className="lp-h3">Joining reports</p>
                 <p className="lp-copy mt-2 !text-[16px]">
-                  Our 40 test messages come out as the 19 incidents we expect, with every need, head count and place correct. We wrote those messages ourselves and tuned against
-                  them, so this shows the system behaves as designed, not how it would do in a real flood.
+                  Our 40 test messages, from 14 states and in 12 languages, come out as the 19 incidents we expect, with every need, head count and place correct. We wrote those
+                  messages ourselves and tuned against them, so this shows the system behaves as designed, not how it would do in a real flood.
                 </p>
                 <p className="lp-h3 mt-10">Where it is weak</p>
                 <p className="lp-copy mt-2 !text-[16px]">
-                  On its own the filter finds only 60 of every 100 requests for help in the tweets. That is why clear signs of distress always get through, whatever it says, and
-                  why a person reviews every incident. Rare kinds of message, such as people displaced, are often missed.
+                  On its own the filter finds only {Math.round(RESULTS.requestsFound * 100)} of every 100 requests for help in the tweets. That is why clear signs of distress
+                  always get through, whatever it says, and why a person reviews every incident. The tweets were in English. No native speaker has checked the word lists and
+                  replies in the other languages yet.
                 </p>
               </div>
             </div>
@@ -242,7 +258,7 @@ export default function Landing() {
                 [
                   ["Contact anyone", "It never messages a survivor or a team. A person copies the reply and sends it."],
                   ["Close a case by itself", "“We are safe now” raises a flag. Someone confirms before the incident closes."],
-                  ["Hide its doubt", "A town-level guess is drawn as a circle, not a point. An unknown place stays unknown."],
+                  ["Hide its doubt", "A town-level guess is drawn as a circle, not a point. A name shared by many places stays off the map until someone says which."],
                   ["Show a phone number", "Numbers and names are masked before a message is stored, shown or sent to an AI service."],
                 ] as const
               ).map(([name, text]) => (
@@ -259,7 +275,7 @@ export default function Landing() {
           <h2 id="open" className="lp-h2 mx-auto max-w-[17ch]">
             Turn scattered signals into coordinated action
           </h2>
-          <Link to="/dashboard" className={`${cta} mt-10 bg-[#2583e0] text-white hover:bg-[#3590ec]`}>
+          <Link to="/dashboard" className={`${cta} mt-10 bg-[#1d6fc7] text-white hover:bg-[#2479d4]`}>
             Open the dashboard
           </Link>
           <p className="mt-6 text-[14px] text-ink3">A prototype, not an emergency service. In an emergency in India, call 112.</p>
@@ -284,7 +300,7 @@ export default function Landing() {
             <a href="https://www.geonames.org" className="underline underline-offset-2">
               GeoNames
             </a>{" "}
-            (CC BY 4.0), district borders from{" "}
+            (CC BY 4.0), state and district borders from{" "}
             <a href="https://www.geoboundaries.org" className="underline underline-offset-2">
               geoBoundaries
             </a>

@@ -1,4 +1,4 @@
-import { BrainCircuit, Check, Copy, Database, Link2, RotateCcw, ShieldCheck, UserRound, type LucideIcon } from "lucide-react";
+import { BrainCircuit, Check, Copy, Database, Link2, MapPinned, RotateCcw, ShieldCheck, UserRound, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { encode } from "uqr";
 import { Button, Chip, cx, Dialog, Panel, useCopy } from "@/components/ui";
@@ -38,6 +38,8 @@ export default function Settings() {
   const control = useBoard((s) => s.control);
   const busy = useBoard((s) => s.busy);
   const worked = useBoard((s) => s.incidents.some((i) => i.activity.some((a) => a.actor !== "ReliefRadar")));
+  const focus = useBoard((s) => s.focus);
+  const setFocus = useBoard((s) => s.setFocus);
   const { copied, copy } = useCopy();
   const [name, setName] = useState(operator);
   const [next, setNext] = useState<Dataset | null>(null);
@@ -89,6 +91,29 @@ export default function Settings() {
             </div>
             <p className="mt-3 text-xs text-ink3">This board is yours alone. Other visitors get their own, and what you do here does not affect them.</p>
           </Block>
+          <Block icon={MapPinned} title="Area this board covers">
+            <label>
+              <span className="sr-only">State this board covers</span>
+              <select
+                value={focus ?? ""}
+                disabled={busy === "focus" || !meta}
+                onChange={async (e) => {
+                  const state = e.target.value || null;
+                  if (await setFocus(state)) toast("ok", state ? `This board covers ${state}` : "This board covers all of India");
+                }}
+                className="field"
+              >
+                <option value="">All of India</option>
+                {meta?.states.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            </label>
+            <p className="mt-2 text-xs text-ink3">
+              Many places in India share a name. If your team works in one state, choose it, and new messages that say only "Rampur" are looked for there first. Messages that name
+              another state are still read.
+            </p>
+          </Block>
           <Block icon={UserRound} title="Your name on this board">
             <form
               className="flex gap-2"
@@ -119,7 +144,7 @@ export default function Settings() {
         </div>
         <div className="grid gap-3">
           <Block icon={Link2} title="Public report form">
-            <p className="text-ink2">Anyone with this link can send a message to this board, in any of the three languages. They cannot see the board.</p>
+            <p className="text-ink2">Anyone with this link can send a message to this board, in English or eleven Indian languages. They cannot see the board.</p>
             <div className="mt-3 flex gap-4 max-sm:flex-col">
               {code && <QR text={link} />}
               <div className="min-w-0 flex-1">
@@ -146,8 +171,18 @@ export default function Settings() {
           <Block icon={BrainCircuit} title="How messages are read">
             <ul className="space-y-2.5">
               {[
-                { name: "Keyword rules", on: true, text: `English, Malayalam and Hindi, with ${meta ? number(meta.places) : "6,000 or so"} Kerala places` },
-                { name: "Trained filter", on: !!meta?.filter_model, text: "Learned from 6,402 real 2018 flood tweets" },
+                {
+                  name: "Keyword rules",
+                  on: true,
+                  text: `English, Malayalam and Hindi, with shorter word lists for nine more languages, and ${meta ? number(meta.places) : "550,000 or so"} places across India`,
+                },
+                {
+                  name: "Trained filter",
+                  on: !!meta?.filter_model,
+                  text: meta?.evaluation
+                    ? `Learned from ${number(meta.evaluation.train_size)} real tweets sent during ${meta.evaluation.events} floods and storms. English only`
+                    : "Not on this server",
+                },
                 {
                   name: "Language model",
                   on: !!meta?.ai.provider,

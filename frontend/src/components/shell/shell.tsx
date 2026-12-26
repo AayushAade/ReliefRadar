@@ -48,7 +48,7 @@ function Sidebar() {
       <div className="relative mt-auto h-[230px] shrink [@media(max-height:680px)]:hidden">
         <Backwater className="absolute inset-0 size-full" />
         <p className="absolute inset-x-0 bottom-5 text-center text-xs leading-relaxed font-medium text-[#c4d8f2]">
-          Kerala,
+          India,
           <br />
           stronger together
         </p>
@@ -78,39 +78,42 @@ function Connection() {
   );
 }
 
-export const DISTRICTS = [
-  "Alappuzha",
-  "Ernakulam",
-  "Idukki",
-  "Kannur",
-  "Kasaragod",
-  "Kollam",
-  "Kottayam",
-  "Kozhikode",
-  "Malappuram",
-  "Palakkad",
-  "Pathanamthitta",
-  "Thiruvananthapuram",
-  "Thrissur",
-  "Wayanad",
-];
-
+/** Show one state. States that have incidents come first. */
 function Region() {
   const region = useBoard((s) => s.region);
   const setRegion = useBoard((s) => s.setRegion);
+  const states = useBoard((s) => s.meta?.states);
+  const incidents = useBoard((s) => s.incidents);
+  const here = [...new Set(incidents.flatMap((i) => i.location.state ?? []))].sort();
+  const rest = (states ?? []).filter((s) => !here.includes(s));
   return (
     <label className="relative flex h-9 min-w-0 items-center">
-      <span className="sr-only">District</span>
+      <span className="sr-only">State</span>
       <MapPin className="pointer-events-none absolute left-3 size-4 text-ink2" aria-hidden />
       <select
         value={region}
         onChange={(e) => setRegion(e.target.value)}
-        className={cx("h-9 min-w-0 rounded-full border bg-panel pr-3 pl-9 text-[13px] font-medium hover:border-line2", region ? "border-[#3d86cf] text-ink" : "border-line")}
+        className={cx(
+          "h-9 max-w-[190px] min-w-0 rounded-full border bg-panel pr-3 pl-9 text-[13px] max-sm:pr-1 max-sm:pl-8 font-medium hover:border-line2",
+          region ? "border-[#3d86cf] text-ink" : "border-line",
+        )}
       >
-        <option value="">All Kerala</option>
-        {DISTRICTS.map((d) => (
-          <option key={d}>{d}</option>
-        ))}
+        <option value="">All India</option>
+        {here.length > 0 && (
+          <optgroup label="With incidents">
+            {here.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </optgroup>
+        )}
+        {rest.length > 0 && (
+          <optgroup label={here.length ? "Other states" : "States"}>
+            {rest.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </optgroup>
+        )}
+        {region && !here.includes(region) && !rest.includes(region) && <option>{region}</option>}
       </select>
     </label>
   );
@@ -180,9 +183,9 @@ function Topbar() {
     .join("")
     .toUpperCase();
   return (
-    <header className="sticky top-0 z-30 flex h-[60px] shrink-0 items-center gap-2.5 bg-bg/95 px-4 lg:px-5">
+    <header className="sticky top-0 z-30 flex h-[60px] shrink-0 items-center gap-2.5 bg-bg/95 px-4 max-sm:gap-1.5 lg:px-5">
       <Link to="/" aria-label="ReliefRadar home" className="md:hidden">
-        <Mark className="h-6 w-12" />
+        <Mark className="h-6 w-12 max-sm:w-10" />
       </Link>
       <Connection />
       <Region />
@@ -248,7 +251,7 @@ export default function Shell() {
   }, [pathname]);
   return (
     <div className="flex min-h-dvh">
-      <a href="#main" className="sr-only z-50 rounded-control bg-[#2583e0] px-4 py-2 font-semibold text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
+      <a href="#main" className="sr-only z-50 rounded-control bg-[#1d6fc7] px-4 py-2 font-semibold text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
         Skip to the board
       </a>
       <Sidebar />

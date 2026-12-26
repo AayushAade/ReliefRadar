@@ -65,7 +65,7 @@ export function FeedRow({ message, now, active, onOpen, tall }: { message: Messa
     >
       <LanguageTag value={message.language} />
       <span className="min-w-0 flex-1">
-        <span lang={message.romanised ? `${message.language}-Latn` : message.language} className={cx("block", tall ? "line-clamp-2 leading-[1.45]" : "truncate")}>
+        <span lang={message.romanised ? `${message.language}-Latn` : message.language} className={tall ? "line-clamp-2 leading-[1.45]" : "block truncate"}>
           {message.text}
         </span>
         <span className="block truncate text-[11px] text-ink3">

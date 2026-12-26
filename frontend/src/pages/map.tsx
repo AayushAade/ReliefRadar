@@ -2,7 +2,7 @@ import { ChevronRight, ListFilter, ShieldCheck } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { IncidentPanel } from "@/components/incident/panel";
 import { cx, Dialog, Empty, PriorityBadge } from "@/components/ui";
-import { headline, isOpen, people, plural, PRIORITIES, PRIORITY } from "@/lib/format";
+import { headline, isOpen, NEED, people, place, plural, PRIORITIES, PRIORITY } from "@/lib/format";
 import { useBoard } from "@/lib/store";
 import type { Priority } from "@/lib/types";
 import { useIncidents, useMedia, useTitle } from "@/lib/use";
@@ -60,8 +60,10 @@ export default function MapPage() {
 
       <div
         className={cx(
-          "absolute z-[6] flex flex-wrap gap-1.5",
-          wide ? cx("top-3 left-[328px]", picked ? "max-w-[calc(100%-880px)]" : "max-w-[calc(100%-480px)]") : "scroll inset-x-3 top-3 flex-nowrap overflow-x-auto",
+          "absolute z-[6] flex gap-1.5",
+          wide
+            ? cx("top-3 left-[328px] flex-wrap", picked ? "max-w-[calc(100%-880px)]" : "max-w-[calc(100%-480px)]")
+            : "scroll inset-x-0 top-3 overflow-x-auto px-3 [&>button]:shrink-0",
         )}
         role="group"
         aria-label="Show on the map"
@@ -76,7 +78,7 @@ export default function MapPage() {
           <header className="flex h-12 shrink-0 items-center gap-2 border-b border-sep px-4">
             <ListFilter className="size-4 text-[#6cc0ff]" aria-hidden />
             <h2 className="font-semibold">{plural(incidents.length, "incident")}</h2>
-            <span className="ml-auto text-xs text-ink2">{region || "All Kerala"}</span>
+            <span className="ml-auto text-xs text-ink2">{region || "All India"}</span>
           </header>
           {lost.length > 0 && (
             <p className="border-b border-sep bg-[#2b210f] px-4 py-2 text-xs text-[#f9cf86]">
@@ -97,9 +99,9 @@ export default function MapPage() {
                     )}
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{headline(i)}</span>
-                      <span className="block text-[11px] text-ink2">
-                        {i.id}, {people(i).toLowerCase()}
+                      <span className="block truncate font-medium">{place(i.location)}</span>
+                      <span className="block truncate text-[11px] text-ink2">
+                        {people(i)}, {(i.needs[0] ? NEED[i.needs[0]] : "help").toLowerCase()}, {i.id}
                       </span>
                     </span>
                     <PriorityBadge value={i.priority} />

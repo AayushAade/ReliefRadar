@@ -1,7 +1,7 @@
 import { ChevronDown, Clock, ExternalLink, LocateFixed, MapPin, Pencil, Ship, ShieldCheck, Split, Undo2, Users, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { ago, because, clock, headline, isOpen, NEED, people, place, plural, PRECISION } from "@/lib/format";
+import { ago, because, clock, headline, isOpen, located, NEED, people, place, plural } from "@/lib/format";
 import { useBoard } from "@/lib/store";
 import type { Incident, Message } from "@/lib/types";
 import { MessageText } from "../feed/message";
@@ -91,7 +91,7 @@ export function IncidentPanel({ incident, onClose, full }: { incident: Incident;
             <dt>
               <MapPin className="size-3.5" aria-label="Place" />
             </dt>
-            <dd title={PRECISION[incident.location.precision]}>{place(incident.location)}</dd>
+            <dd title={located(incident.location)}>{place(incident.location)}</dd>
           </div>
           <div className="flex items-center gap-1.5">
             <dt>
@@ -135,7 +135,7 @@ export function IncidentPanel({ incident, onClose, full }: { incident: Incident;
           <div className="flex items-center gap-2 text-xs text-ink2">
             <LocateFixed className="size-3.5 shrink-0" aria-hidden />
             <p className="min-w-0 flex-1">
-              {incident.location.set_by_operator ? "Placed by an operator" : PRECISION[incident.location.precision]}
+              {located(incident.location)}
               {incident.location.radius_km && !incident.location.set_by_operator
                 ? `. Search within about ${incident.location.radius_km < 1 ? "1" : Math.round(incident.location.radius_km)} km`
                 : ""}
@@ -197,7 +197,9 @@ export function IncidentPanel({ incident, onClose, full }: { incident: Incident;
               )}
             </div>
           ) : (
-            <p className="rounded-card border border-line bg-panel2 p-3 text-xs text-ink2">Set the place first, then teams can be ranked by distance.</p>
+            <p className="rounded-card border border-line bg-panel2 p-3 text-xs text-ink2">
+              {incident.options.length ? "No team fits this incident yet." : "Set the place first, then teams can be ranked by distance."}
+            </p>
           )}
           {team && <p className="mt-1.5 text-xs text-ink3">{load(team)}. Demonstration roster, not a real unit.</p>}
         </section>
@@ -277,7 +279,11 @@ export function IncidentPanel({ incident, onClose, full }: { incident: Incident;
 
       <AssignDialog incident={incident} open={assigning} onClose={() => setAssigning(false)} />
       <Dialog open={placing} onClose={() => setPlacing(false)} title={`Set the place for ${incident.id}`}>
-        <PlaceSearch busy={!!busy} onPick={async (p) => (await setPlace(incident.id, p)) && setPlacing(false)} />
+        <PlaceSearch
+          busy={!!busy}
+          start={incident.location.unsure ? [incident.location.unsure, incident.location.state].filter(Boolean).join(", ") : ""}
+          onPick={async (p) => (await setPlace(incident.id, p)) && setPlacing(false)}
+        />
       </Dialog>
       <Dialog open={!!closing} onClose={() => setClosing(null)} title={closing === "resolved" ? `Mark ${incident.id} resolved?` : `Dismiss ${incident.id}?`}>
         <p className="text-ink2">

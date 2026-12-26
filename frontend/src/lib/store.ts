@@ -19,6 +19,7 @@ interface Board {
   id: string;
   code: string;
   rev: number;
+  focus: string | null;
   replay: Replay;
   speeds: number[];
   stats: Stats;
@@ -36,7 +37,10 @@ interface Board {
   start: () => void;
   retry: () => void;
   select: (id: string | null) => void;
-  setRegion: (d: string) => void;
+  /** Show one state, or an empty string for all of India. */
+  setRegion: (state: string) => void;
+  /** Tell the reader which state this board covers. */
+  setFocus: (state: string | null) => Promise<boolean>;
   setOperator: (name: string) => void;
   markSeen: () => void;
   toast: (tone: Toast["tone"], text: string) => void;
@@ -119,7 +123,7 @@ export const useBoard = create<Board>((set, get) => {
     const messages = new Map<string, Message>();
     const incidents = new Map<string, Incident>();
     const teams = new Map<string, Team>();
-    let { rev, stats, replay } = get();
+    let { rev, stats, replay, focus } = get();
     for (const e of events) {
       if (e.rev <= rev) continue;
       if (e.type === "reload" || e.rev !== rev + 1) {
@@ -132,9 +136,10 @@ export const useBoard = create<Board>((set, get) => {
       else if (e.type === "team") teams.set(e.data.id, e.data);
       else if (e.type === "stats") stats = e.data;
       else if (e.type === "replay") replay = e.data;
+      else if (e.type === "focus") focus = e.data;
     }
     const s = get();
-    set({ rev, stats, replay, messages: put(s.messages, messages), incidents: put(s.incidents, incidents), teams: put(s.teams, teams), lastSync: Date.now() });
+    set({ rev, stats, replay, focus, messages: put(s.messages, messages), incidents: put(s.incidents, incidents), teams: put(s.teams, teams), lastSync: Date.now() });
   };
 
   const connect = () => {
@@ -211,6 +216,7 @@ export const useBoard = create<Board>((set, get) => {
     id: "",
     code: "",
     rev: 0,
+    focus: null,
     replay: noReplay,
     speeds: [],
     stats: noStats,
@@ -233,6 +239,18 @@ export const useBoard = create<Board>((set, get) => {
     retry: () => void open(),
     select: (selected) => set({ selected }),
     setRegion: (region) => set({ region }),
+    setFocus: async (state) => {
+      set({ busy: "focus" });
+      try {
+        set({ focus: (await api.focus(get().id, state)).focus });
+        return true;
+      } catch (e) {
+        get().toast("error", (e as Error).message);
+        return false;
+      } finally {
+        set({ busy: null });
+      }
+    },
     setOperator: (name) => {
       const operator = name.trim().slice(0, 60) || "Operator";
       write(NAME, operator);
@@ -251,7 +269,7 @@ export const useBoard = create<Board>((set, get) => {
         const replay = await api.replay(get().id, action, extra);
         set({ replay });
         if (action === "load" || action === "restart") {
-          set({ selected: null });
+          set({ selected: null, region: "" });
           await refresh();
           set({ seen: get().messages.length });
         }

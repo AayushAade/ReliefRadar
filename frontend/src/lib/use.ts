@@ -3,11 +3,11 @@ import { byUrgency, isOpen } from "./format";
 import { useBoard } from "./store";
 import type { Incident, Message } from "./types";
 
-/** Incidents in the chosen district, most urgent first. */
+/** Incidents in the chosen state, most urgent first. */
 export function useIncidents(): Incident[] {
   const incidents = useBoard((s) => s.incidents);
   const region = useBoard((s) => s.region);
-  return useMemo(() => incidents.filter((i) => !region || i.location.district === region).sort(byUrgency), [incidents, region]);
+  return useMemo(() => incidents.filter((i) => !region || i.location.state === region).sort(byUrgency), [incidents, region]);
 }
 
 export function useQueue(): Incident[] {
@@ -15,12 +15,12 @@ export function useQueue(): Incident[] {
   return useMemo(() => incidents.filter(isOpen).sort((a, b) => Number(a.status !== "pending_review") - Number(b.status !== "pending_review") || byUrgency(a, b)), [incidents]);
 }
 
-/** Newest first. With a district chosen, only messages that belong to it. */
+/** Newest first. With a state chosen, only messages that belong to it. */
 export function useMessages(): Message[] {
   const messages = useBoard((s) => s.messages);
   const region = useBoard((s) => s.region);
   return useMemo(() => {
-    const rows = region ? messages.filter((m) => m.extraction?.location.district === region) : messages;
+    const rows = region ? messages.filter((m) => m.extraction?.location.state === region) : messages;
     return [...rows].reverse();
   }, [messages, region]);
 }

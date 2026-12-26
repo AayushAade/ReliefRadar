@@ -10,15 +10,15 @@ const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** The first screen's messages, each tied to its place on the model. */
 const FLOATS: { lang: Language; text: string; place: string; lon: number; lat: number; className: string }[] = [
-  { lang: "ml", text: "വെള്ളം കയറി, സഹായം വേണം", place: "Aluva", lon: 76.352, lat: 10.108, className: "top-[15%] right-[5%]" },
-  { lang: "hi", text: "घर में पानी भर गया है, मदद चाहिए", place: "Kozhikode", lon: 75.78, lat: 11.26, className: "top-[19%] right-[35%]" },
+  { lang: "hi", text: "घर में पानी भर गया है, मदद चाहिए", place: "Darbhanga, Bihar", lon: 85.9, lat: 26.15, className: "top-[13%] right-[33%]" },
+  { lang: "as", text: "পানী বাঢ়ি আছে, সহায় লাগে", place: "Majuli, Assam", lon: 94.17, lat: 26.95, className: "top-[17%] right-[4%]" },
   {
     lang: "en",
     text: "Family of 6 trapped on the terrace near St Thomas church. Water is rising fast.",
-    place: "Chengannur",
+    place: "Chengannur, Kerala",
     lon: 76.615,
     lat: 9.318,
-    className: "bottom-[13%] right-[5%]",
+    className: "bottom-[13%] right-[4%]",
   },
 ];
 
@@ -134,11 +134,11 @@ export function Story({ hero }: { hero: ReactNode }) {
   return (
     <div ref={root} className="relative overflow-x-clip">
       <div className="lp-stage" data-ready={ready} data-chapter={chapter}>
-        <canvas ref={canvas} role="img" aria-label="A model of Kerala made from real elevation data, with messages arriving above it and gathering into incidents." />
+        <canvas ref={canvas} role="img" aria-label="A model of India made from real elevation data, with messages arriving above it and gathering into incidents." />
         {failed && (
           <img
             src="/img/relief.webp"
-            alt="A model of Kerala made from real elevation data"
+            alt="A model of India made from real elevation data"
             className="absolute inset-y-0 right-0 h-full w-full object-cover opacity-80 min-[900px]:w-[70%]"
           />
         )}
@@ -160,7 +160,7 @@ export function Story({ hero }: { hero: ReactNode }) {
           </figure>
         ))}
         <div className="absolute right-[var(--side)] bottom-5 z-10 flex items-center gap-3 text-[13px] text-ink3 max-[899px]:inset-x-[var(--side)] max-[899px]:top-[76px] max-[899px]:bottom-auto max-[899px]:justify-end">
-          <span className="max-[899px]:hidden">Real elevation, heights drawn 9 times taller. Messages are examples.</span>
+          <span className="max-[899px]:hidden">Real elevation, heights drawn 30 times taller. Messages are examples.</span>
           {!calm() && !failed && (
             <button
               type="button"
@@ -201,21 +201,21 @@ export function Story({ hero }: { hero: ReactNode }) {
       <section className="lp-chapter" id="about" aria-labelledby="flood">
         <div className="lp-words">
           <h2 id="flood" className="lp-h2">
-            In August 2018, the pleas for help outran the people reading them
+            When rivers rise, the pleas for help outrun the people reading them
           </h2>
           <p className="lp-copy mt-6">
-            Kerala's disaster authority counted{" "}
+            In an average year, floods in India{" "}
             <a
-              href="https://recovery.preventionweb.net/publication/kerala-floods-2018-joint-detailed-needs-assessment-report"
+              href="https://cwc.gov.in/sites/default/files/flood-management-india-statistical-report-2023.pdf"
               className="text-ink underline decoration-line2 underline-offset-4 hover:decoration-focus"
             >
-              339 deaths that month, and 3.4 million people in relief camps
+              claim 1,666 lives and cover 7.4 million hectares
             </a>
-            .
+            , by the Central Water Commission's count for 1953 to 2021.
           </p>
           <p className="lp-copy mt-4">
-            Families posted their location wherever they could. Volunteers had to work out who each person was, where they were and how urgent it was. Alerts were scattered across
-            accounts, and{" "}
+            In Kerala in 2018, families posted their location wherever they could. Volunteers had to work out who each person was, where they were and how urgent it was. Alerts
+            were scattered across accounts, and{" "}
             <a
               href="https://caravanmagazine.in/vantage/how-social-media-was-vital-to-rescue-efforts-during-the-kerala-floods"
               className="text-ink underline decoration-line2 underline-offset-4 hover:decoration-focus"
@@ -226,7 +226,7 @@ export function Story({ hero }: { hero: ReactNode }) {
           </p>
           <p className="mt-6 flex items-start gap-3 text-[14px] text-ink3">
             <span className="mt-1.5 h-2.5 w-6 shrink-0 rounded-full bg-[#3a9df5]" aria-hidden />
-            Bright blue marks land less than 11 metres above the sea. It shows how low this coast lies, not where water will go.
+            Bright blue marks land less than 20 metres above the sea. It shows how low the coasts and deltas lie, not where water will go.
           </p>
         </div>
       </section>
@@ -237,14 +237,15 @@ export function Story({ hero }: { hero: ReactNode }) {
             Listen
           </h2>
           <p className="lp-copy mt-5">
-            Messages arrive in English, Malayalam and Hindi, often mixed, misspelt or typed in Latin letters. Phone numbers and names are hidden before anything is stored.
+            Messages arrive in English and in the languages people speak at home, often mixed, misspelt or typed in Latin letters. Phone numbers and names are hidden before
+            anything is stored.
           </p>
           <div className="mt-7 space-y-3">
-            <Said lang="ml" note="Phone number hidden">
-              ചെങ്ങന്നൂരിൽ പള്ളിക്ക് സമീപം ആറ് പേർ ടെറസിൽ കുടുങ്ങിക്കിടക്കുന്നു. വെള്ളം ഉയരുന്നു, ബോട്ട് വേണം.
+            <Said lang="ta" note="Phone number hidden">
+              வேளச்சேரியில் 4 பேர் மொட்டை மாடியில் சிக்கியுள்ளோம், தண்ணீர் ஏறுகிறது, படகு வேண்டும்
             </Said>
             <Said lang="hi" note="Hindi in Latin letters">
-              <span lang="hi-Latn">Perumbavoor mein ghar me paani bhar gaya hai, hum 5 log phanse hain, madad chahiye</span>
+              <span lang="hi-Latn">Darbhanga mein ghar me paani bhar gaya hai, hum 5 log phanse hain, madad chahiye</span>
             </Said>
           </div>
         </div>
@@ -264,10 +265,10 @@ export function Story({ hero }: { hero: ReactNode }) {
               <M k="danger">Water is rising</M> fast, please send a boat.
             </Said>
             <Said lang="en" out note="Set aside: prayer or support">
-              Praying for everyone in Kerala tonight. Stay strong, God bless you all.
+              Praying for everyone in Assam tonight. Stay strong, God bless you all.
             </Said>
             <Said lang="hi" out note="Set aside: donation or volunteering">
-              केरल बाढ़ राहत कोष में दान करें, हर छोटी मदद मायने रखती है
+              बिहार बाढ़ राहत कोष में दान करें, हर छोटी मदद मायने रखती है
             </Said>
           </div>
         </div>
@@ -309,8 +310,8 @@ export function Story({ hero }: { hero: ReactNode }) {
             Respond
           </h2>
           <p className="lp-copy mt-5">
-            For each incident ReliefRadar suggests the nearest team that fits and drafts a reply in all three languages. Then it stops and waits. A person approves every assignment
-            and sends every reply.
+            For each incident ReliefRadar suggests the nearest team that fits and drafts replies in English, Hindi and the local language. Then it stops and waits. A person
+            approves every assignment and sends every reply.
           </p>
           <div className="lp-card mt-7 p-4 text-[15px]">
             <div className="flex items-center gap-3">

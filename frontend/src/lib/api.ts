@@ -39,10 +39,11 @@ export type ReplayAction = "play" | "pause" | "restart" | "finish" | "load" | "s
 
 export const api = {
   meta: () => call<Meta>("/meta"),
-  places: (q: string) => call<Place[]>(`/places?q=${encodeURIComponent(q)}`),
+  places: (q: string, near?: string | null) => call<Place[]>(`/places?q=${encodeURIComponent(q)}${near ? `&near=${encodeURIComponent(near)}` : ""}`),
   create: (dataset: Dataset) => call<BoardState>("/workspaces", { dataset }, 70_000),
   state: (id: string) => call<BoardState>(board(id)),
   replay: (id: string, action: ReplayAction, extra: { speed?: number; dataset?: Dataset } = {}) => call<Replay>(`${board(id)}/replay`, { action, ...extra }, 60_000),
+  focus: (id: string, state: string | null) => call<{ focus: string | null }>(`${board(id)}/focus`, { state }),
   addMessage: (id: string, text: string) => call<{ message: Message; incident: Incident | null }>(`${board(id)}/messages`, { text }, 40_000),
   assign: (id: string, incident: string, team_id: string, operator: string) => call<Incident>(`${one(id, incident)}/assign`, { team_id, operator }),
   status: (id: string, incident: string, status: IncidentStatus, operator: string) => call<Incident>(`${one(id, incident)}/status`, { status, operator }),

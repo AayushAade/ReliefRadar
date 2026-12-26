@@ -118,8 +118,16 @@ const checks = {
     const first = await panel.getByRole("heading", { level: 2 }).innerText();
     await panel.getByRole("button", { name: "Dismiss" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Dismiss" }).click();
-    await until("the next incident to open", async () => (await panel.getByRole("heading", { level: 2 }).innerText()) !== first);
+    // It stays on screen, marked as dismissed, so a slip can be undone.
+    await seen(panel.getByRole("button", { name: "Reopen" }));
     assert.equal((await state(b.id)).stats.active, 18);
+    assert.equal(
+      await page
+        .getByRole("region", { name: "Priority Queue" })
+        .getByText(first.replace(/^.* in /, ""))
+        .count(),
+      0,
+    );
     await page.done();
   },
 
@@ -142,7 +150,7 @@ const checks = {
     const lost = (await state(b.id)).incidents.find((i) => i.location.lat === null);
     const page = await visit(`/dashboard/incidents?open=${lost.id}`, { id: b.id });
     await page.getByRole("button", { name: "Set place" }).click();
-    await page.getByLabel("Town, village or area in Kerala").fill("Chengannur");
+    await page.getByLabel("Town, village or area anywhere in India").fill("Chengannur");
     await page
       .getByRole("dialog")
       .getByRole("button", { name: /Chengannur/ })
@@ -152,6 +160,70 @@ const checks = {
     await text(page, "Placed by an operator");
     const now = (await state(b.id)).incidents.find((i) => i.id === lost.id);
     assert.ok(now.location.set_by_operator && now.options.length > 0, "teams are ranked once there is a place");
+    await page.done();
+  },
+
+  "a shared place name is asked about, not guessed": async () => {
+    const b = await board();
+    const lost = (await state(b.id)).incidents.find((i) => i.location.unsure === "Rampur");
+    assert.equal(lost.location.lat, null);
+    const page = await visit(`/dashboard/incidents?open=${lost.id}`, { id: b.id });
+    await text(page, /places in India are called Rampur/);
+    await page.getByRole("button", { name: "Set place" }).click();
+    await page.getByLabel("Town, village or area anywhere in India").fill("Rampur, Himachal Pradesh");
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: /Rampur.*Himachal Pradesh/ })
+      .first()
+      .click();
+    await text(page, `${lost.id} moved to Rampur`);
+    const now = (await state(b.id)).incidents.find((i) => i.id === lost.id);
+    assert.equal(now.location.state, "Himachal Pradesh");
+    await page.done();
+  },
+
+  "show one state, then all of India": async () => {
+    const b = await board();
+    const page = await visit("/dashboard/incidents", { id: b.id });
+    const rows = () => page.locator("tbody tr").count();
+    await text(page, "19 open, 0 closed");
+    const area = page.getByRole("combobox", { name: "State" });
+    await area.selectOption("Assam");
+    const want = (await state(b.id)).incidents.filter((i) => i.location.state === "Assam").length;
+    assert.ok(want > 1);
+    await until("only Assam", async () => (await rows()) === want);
+    await area.selectOption("");
+    await until("the whole country", async () => (await rows()) > want);
+    await page.done();
+  },
+
+  "every corner of India can be found and placed": async () => {
+    for (const [q, name] of [
+      ["Leh", "Ladakh"],
+      ["Kanyakumari", "Tamil Nadu"],
+      ["Tawang", "Arunachal Pradesh"],
+      ["Bhuj", "Gujarat"],
+      ["Port Blair", "Andaman and Nicobar"],
+      ["Kavaratti", "Lakshadweep"],
+      ["Jaisalmer", "Rajasthan"],
+      ["Imphal", "Manipur"],
+      ["Gangtok", "Sikkim"],
+      ["Panaji", "Goa"],
+    ]) {
+      const [first] = await api(`/places?q=${encodeURIComponent(q)}`);
+      assert.equal(first?.state, name, q);
+    }
+  },
+
+  "a board can cover one state": async () => {
+    const b = await board("live");
+    const page = await visit("/dashboard/settings", { id: b.id });
+    await page.getByRole("combobox", { name: "State this board covers" }).selectOption("Bihar");
+    await until("the board to change", async () => (await state(b.id)).focus === "Bihar");
+    await api(`/report/${b.code}`, { text: "9 people stuck on a rooftop in Rampur, no way out, please send a boat" });
+    await until("the report", async () => (await state(b.id)).incidents.length === 1);
+    const [i] = (await state(b.id)).incidents;
+    assert.ok(i.location.lat === null || i.location.state === "Bihar", "never placed in another state");
     await page.done();
   },
 
@@ -201,6 +273,7 @@ const checks = {
     await dialog.getByRole("textbox").fill("We are 4 people stuck on the roof near the temple in Aranmula, water rising. Call 9847012345");
     await dialog.locator('button[type="submit"]').click();
     await until("the message", async () => (await state(b.id)).stats.total === 1);
+    await dialog.waitFor({ state: "hidden" });
     await text(page, /stuck on the roof/);
     assert.ok(!(await page.content()).includes("9847012345"), "the number is not on the page");
     assert.ok(!JSON.stringify(await state(b.id)).includes("9847012345"), "the number is not in the data");
@@ -224,7 +297,7 @@ const checks = {
     const desk = await visit("/dashboard", { id: b.id });
     await text(desk, "No active incidents detected.");
     const phone = await visit(`/report/${b.code}`, { size: [390, 844], isMobile: true, hasTouch: true });
-    await phone.getByRole("radio", { name: "മലയാളം" }).click();
+    await phone.getByLabel("Language").selectOption("ml");
     await phone.locator("#message").fill("ആലുവയിൽ ഞങ്ങൾ 8 പേർ ടെറസിൽ കുടുങ്ങി, വെള്ളം ഉയരുന്നു");
     await phone.locator('button[type="submit"]').click();
     await text(phone, "നിങ്ങളുടെ സന്ദേശം ലഭിച്ചു");
@@ -281,13 +354,15 @@ const checks = {
     await page.done();
   },
 
-  "landing: try it reads all four examples": async () => {
+  "landing: try it reads every example": async () => {
     const page = await visit("/");
     await text(page, "Running now");
     for (const [name, want] of [
-      ["English", "Aranmula"],
-      ["മലയാളം", "Aluva"],
-      ["हिन्दी", "Medical"],
+      ["English", "Majuli"],
+      ["हिन्दी", "Darbhanga"],
+      ["தமிழ்", "Velachery"],
+      ["বাংলা", "Ghatal"],
+      ["A shared name", "Rampur"],
       ["Not a plea", "Set aside."],
     ]) {
       await page.getByRole("button", { name, exact: true }).click();

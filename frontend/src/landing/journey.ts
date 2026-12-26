@@ -1,7 +1,7 @@
 /** Where the camera stands and what the model shows at each step of the scroll. */
 
 export interface Step {
-  /** Camera position and target, in units of 100 km from the middle of the model. */
+  /** Camera position and target, in units of 680 km from the middle of the model. */
   eye: [number, number, number];
   at: [number, number, number];
   /** How far the picture is pushed sideways, as a share of the screen, to leave room for text. */
@@ -15,12 +15,12 @@ export interface Step {
 }
 
 export const STEPS: Record<string, Step> = {
-  hero: { eye: [-3.5, 2.6, 4.1], at: [0.05, 0, 0.15], shift: 0.19, water: 0, signals: 0.45, sorted: 0, merged: 0, teams: 0, rain: 1 },
-  flood: { eye: [-1.75, 1.25, 3.05], at: [0.34, 0, 0.72], shift: 0.22, water: 1, signals: 0.12, sorted: 0, merged: 0, teams: 0, rain: 1 },
-  listen: { eye: [-3.0, 2.2, 3.4], at: [0.1, 0.1, 0.2], shift: -0.2, water: 0.8, signals: 1, sorted: 0, merged: 0, teams: 0, rain: 0.5 },
-  understand: { eye: [-2.1, 1.75, 3.2], at: [0.28, 0.1, 0.45], shift: 0.22, water: 0.75, signals: 1, sorted: 1, merged: 0, teams: 0, rain: 0.15 },
-  connect: { eye: [-0.95, 1.2, 2.85], at: [0.46, 0, 0.92], shift: -0.21, water: 0.7, signals: 1, sorted: 1, merged: 1, teams: 0, rain: 0 },
-  respond: { eye: [-1.7, 3.15, 3.1], at: [0.22, 0, 0.42], shift: 0.2, water: 0.55, signals: 1, sorted: 1, merged: 1, teams: 1, rain: 0 },
+  hero: { eye: [-2.5, 3.3, 5.0], at: [0.1, 0, 0.12], shift: 0.21, water: 0, signals: 0.45, sorted: 0, merged: 0, teams: 0, rain: 1 },
+  flood: { eye: [1.5, 1.6, 3.1], at: [0.72, 0, -0.1], shift: 0.2, water: 1, signals: 0.12, sorted: 0, merged: 0, teams: 0, rain: 1 },
+  listen: { eye: [0.1, 3.3, 5.1], at: [0.12, 0.05, 0.2], shift: -0.2, water: 0.8, signals: 1, sorted: 0, merged: 0, teams: 0, rain: 0.5 },
+  understand: { eye: [1.9, 1.7, 2.2], at: [0.85, 0.05, -0.45], shift: 0.2, water: 0.75, signals: 1, sorted: 1, merged: 0, teams: 0, rain: 0.15 },
+  connect: { eye: [-2.0, 1.6, 3.7], at: [-0.72, 0, 1.45], shift: -0.21, water: 0.7, signals: 1, sorted: 1, merged: 1, teams: 0, rain: 0 },
+  respond: { eye: [-0.5, 4.9, 4.2], at: [0.1, 0, 0.3], shift: 0.2, water: 0.55, signals: 1, sorted: 1, merged: 1, teams: 1, rain: 0 },
 };
 export type StepName = keyof typeof STEPS;
 
@@ -52,14 +52,18 @@ export function between(p: number, steps: Step[]): Step {
 
 /** Places on the model, longitude first. Priority decides the pin colour. */
 export const PINS: { name: string; lon: number; lat: number; tone: "critical" | "high" | "medium"; from: [number, number] }[] = [
-  { name: "Chengannur", lon: 76.615, lat: 9.318, tone: "critical", from: [76.36, 9.44] },
-  { name: "Aluva", lon: 76.352, lat: 10.108, tone: "critical", from: [76.25, 9.97] },
-  { name: "Chalakudy", lon: 76.333, lat: 10.301, tone: "high", from: [76.21, 10.52] },
-  { name: "Ranni", lon: 76.784, lat: 9.386, tone: "critical", from: [76.99, 9.28] },
-  { name: "Meppadi", lon: 76.136, lat: 11.555, tone: "high", from: [75.96, 11.45] },
-  { name: "Munnar", lon: 77.06, lat: 10.089, tone: "high", from: [76.88, 9.85] },
-  { name: "Nilambur", lon: 76.226, lat: 11.277, tone: "medium", from: [76.07, 11.05] },
-  { name: "Kuttanad", lon: 76.42, lat: 9.38, tone: "high", from: [76.34, 9.6] },
-  { name: "Palakkad", lon: 76.655, lat: 10.776, tone: "medium", from: [76.4, 10.7] },
-  { name: "Iritty", lon: 75.68, lat: 11.985, tone: "medium", from: [75.43, 11.88] },
+  { name: "Majuli", lon: 94.17, lat: 26.95, tone: "critical", from: [91.75, 26.18] },
+  { name: "Darbhanga", lon: 85.9, lat: 26.15, tone: "critical", from: [85.14, 25.59] },
+  { name: "Chengannur", lon: 76.615, lat: 9.318, tone: "critical", from: [76.26, 9.94] },
+  { name: "Chennai", lon: 80.22, lat: 12.98, tone: "critical", from: [79.13, 12.92] },
+  { name: "Silchar", lon: 92.8, lat: 24.83, tone: "high", from: [91.88, 25.57] },
+  { name: "Kendrapara", lon: 86.42, lat: 20.5, tone: "high", from: [85.83, 20.27] },
+  { name: "Vijayawada", lon: 80.65, lat: 16.51, tone: "high", from: [81.78, 17.0] },
+  { name: "Chiplun", lon: 73.51, lat: 17.53, tone: "high", from: [73.86, 18.52] },
+  { name: "Rudraprayag", lon: 78.98, lat: 30.28, tone: "high", from: [78.03, 30.32] },
+  { name: "Ghatal", lon: 87.72, lat: 22.67, tone: "high", from: [88.36, 22.56] },
+  { name: "Vadodara", lon: 73.2, lat: 22.3, tone: "medium", from: [72.59, 23.03] },
+  { name: "Firozpur", lon: 74.6, lat: 30.93, tone: "medium", from: [76.79, 30.74] },
+  { name: "Prayagraj", lon: 81.84, lat: 25.44, tone: "medium", from: [83.01, 25.32] },
+  { name: "Srinagar", lon: 74.81, lat: 34.09, tone: "medium", from: [74.86, 32.73] },
 ];

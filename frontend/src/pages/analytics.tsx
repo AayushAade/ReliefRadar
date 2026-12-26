@@ -31,7 +31,7 @@ function Matrix({ e }: { e: Evaluation }) {
   const name = (i: number) => LABEL[e.classes[i]!.label]![0];
   return (
     <div>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Confusion matrix">
         <table className="w-full min-w-[640px] table-fixed border-separate border-spacing-0.5 text-center text-xs tabular-nums" onPointerLeave={() => setHot(null)}>
           <caption className="sr-only">Confusion matrix. Rows are what people labelled each tweet, columns are what the filter said.</caption>
           <thead>
@@ -86,8 +86,8 @@ function Quality({ e }: { e: Evaluation }) {
           How good is the filter?
         </h2>
         <p className="max-w-[80ch] text-ink2">
-          Measured on {number(e.test_size)} real tweets from the 2018 Kerala floods that it was not trained on. These numbers come from that test and do not change with the board
-          above.
+          Measured on {number(e.test_size)} real tweets from the 2018 Kerala floods that it was not trained on, the one Indian flood in the dataset it learned from. These numbers
+          come from that test and do not change with the board above.
         </p>
       </header>
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)]">
@@ -132,57 +132,100 @@ function Quality({ e }: { e: Evaluation }) {
             </p>
           </div>
         </Panel>
-        <Panel title="Kind by kind" icon={Funnel} bodyClass="px-4 pb-4 overflow-x-auto">
-          <table className="w-full min-w-[480px] text-xs tabular-nums">
-            <thead className="text-ink2">
+        <Panel title="Kind by kind" icon={Funnel} bodyClass="px-4 pb-4">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Results for each kind of tweet">
+            <table className="w-full min-w-[480px] text-xs tabular-nums">
+              <thead className="text-ink2">
+                <tr className="[&>th]:py-1.5 [&>th]:font-normal">
+                  <th scope="col" className="text-left">
+                    Kind of tweet
+                  </th>
+                  <th scope="col" className="w-[72px] text-right">
+                    Precision
+                  </th>
+                  <th scope="col" className="w-[72px] text-right">
+                    Recall
+                  </th>
+                  <th scope="col" className="w-[36%] pl-6 text-left">
+                    F1
+                  </th>
+                  <th scope="col" className="w-14 text-right">
+                    Tweets
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...e.classes]
+                  .sort((a, b) => b.count - a.count)
+                  .map((c) => (
+                    <tr key={c.label} className="hover:bg-hover/50 [&>*]:border-t [&>*]:border-sep [&>*]:py-[7px]">
+                      <th scope="row" className={cx("text-left font-normal", c.label === help.label && "font-semibold")}>
+                        {LABEL[c.label]![0]}
+                      </th>
+                      <td className="text-right">{c.precision.toFixed(2)}</td>
+                      <td className="text-right">{c.recall.toFixed(2)}</td>
+                      <td className="pl-6">
+                        <span className="flex items-center gap-2">
+                          <span className="h-2 flex-1">
+                            <span className="block h-full rounded-r-[4px] bg-[#2F9BEA]" style={{ width: `${c.f1 * 100}%` }} />
+                          </span>
+                          <span className="w-8 text-right font-semibold">{c.f1.toFixed(2)}</span>
+                        </span>
+                      </td>
+                      <td className="text-right text-ink2">{number(c.count)}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+      </div>
+      <Panel title="Does it work somewhere new?" icon={MapPinned} bodyClass="px-4 pb-4">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Results on places left out of training">
+          <table className="w-full min-w-[560px] text-[13px]">
+            <thead className="text-xs text-ink2">
               <tr className="[&>th]:py-1.5 [&>th]:font-normal">
                 <th scope="col" className="text-left">
-                  Kind of tweet
+                  What the filter had seen before the test
                 </th>
-                <th scope="col" className="w-[72px] text-right">
-                  Precision
-                </th>
-                <th scope="col" className="w-[72px] text-right">
-                  Recall
-                </th>
-                <th scope="col" className="w-[36%] pl-6 text-left">
-                  F1
-                </th>
-                <th scope="col" className="w-14 text-right">
+                <th scope="col" className="w-20 text-right">
                   Tweets
+                </th>
+                <th scope="col" className="w-28 text-right">
+                  Weighted F1
+                </th>
+                <th scope="col" className="w-36 text-right">
+                  Requests found
                 </th>
               </tr>
             </thead>
-            <tbody>
-              {[...e.classes]
-                .sort((a, b) => b.count - a.count)
-                .map((c) => (
-                  <tr key={c.label} className="hover:bg-hover/50 [&>*]:border-t [&>*]:border-sep [&>*]:py-[7px]">
-                    <th scope="row" className={cx("text-left font-normal", c.label === help.label && "font-semibold")}>
-                      {LABEL[c.label]![0]}
-                    </th>
-                    <td className="text-right">{c.precision.toFixed(2)}</td>
-                    <td className="text-right">{c.recall.toFixed(2)}</td>
-                    <td className="pl-6">
-                      <span className="flex items-center gap-2">
-                        <span className="h-2 flex-1">
-                          <span className="block h-full rounded-r-[4px] bg-[#2F9BEA]" style={{ width: `${c.f1 * 100}%` }} />
-                        </span>
-                        <span className="w-8 text-right font-semibold">{c.f1.toFixed(2)}</span>
-                      </span>
-                    </td>
-                    <td className="text-right text-ink2">{number(c.count)}</td>
-                  </tr>
-                ))}
+            <tbody className="tabular-nums [&_td]:border-t [&_td]:border-sep [&_td]:py-2 [&_td]:text-right [&_th]:border-t [&_th]:border-sep [&_th]:py-2 [&_th]:text-left [&_th]:font-normal">
+              {[
+                { name: "Kerala 2018, with other Kerala tweets in training", n: e.test_size, f1: e.weighted_f1, recall: help.recall },
+                { name: "Kerala 2018, with Kerala left out of training", n: e.new_place.size, f1: e.new_place.weighted_f1, recall: e.new_place.request_recall },
+                { name: "Sri Lanka 2017, never used in training", n: e.new_country.size, f1: e.new_country.weighted_f1, recall: e.new_country.request_recall },
+              ].map((r) => (
+                <tr key={r.name}>
+                  <th scope="row">{r.name}</th>
+                  <td className="text-ink2">{number(r.n)}</td>
+                  <td className="font-bold">{r.f1.toFixed(2)}</td>
+                  <td>{Math.round(r.recall * 100)} of 100</td>
+                </tr>
+              ))}
             </tbody>
           </table>
-        </Panel>
-      </div>
+        </div>
+        <p className="mt-3 max-w-[90ch] text-xs text-ink2">
+          Place names are hidden from the filter, so it learns how people ask for help and not where. It is still weaker away from the floods it learned from, and it has only been
+          tested in English. Messages in other languages are read by keyword or passed to a person.
+        </p>
+      </Panel>
       <Panel title="Where it gets confused" icon={FlaskConical} bodyClass="px-4 pb-4">
         <Matrix e={e} />
       </Panel>
       <p className="max-w-[90ch] text-xs text-ink3">
-        Trained {e.trained} on {number(e.train_size)} tweets from HumAID, a public research dataset by QCRI. Weakest where examples are few, such as people displaced.
+        Trained {e.trained} on {number(e.train_size)} tweets from {e.events} floods and storms in HumAID, a public research dataset by QCRI. Weakest where examples are few, such as
+        people displaced.
       </p>
     </section>
   );
@@ -198,7 +241,9 @@ export default function Analytics() {
   const trend = useMemo(() => buckets(messages, from, Math.max(clock, from + 600), 18), [messages, from, clock]);
   const dropped = tally(messages.filter((m) => m.status === "filtered").map(outcome));
   const needs = tally(incidents.flatMap((i) => i.needs) as Need[]);
-  const districts = tally(incidents.map((i) => i.location.district ?? "Place unknown")).slice(0, 8);
+  const region = useBoard((s) => s.region);
+  const places = tally(incidents.map((i) => (region ? i.location.district : i.location.state) ?? (region ? "District unknown" : "Place unknown")));
+  const more = Math.max(0, places.length - 12);
   const languages = tally(messages.map((m) => m.language) as Language[]);
   const readers = tally(messages.flatMap((m) => (m.decision ? [m.decision.method] : [])) as Reader[]);
   return (
@@ -226,8 +271,11 @@ export default function Analytics() {
             <p className="mt-2 text-xs text-ink3">Incidents asking for each. One incident can ask for several.</p>
           </Panel>
           <Panel title="Where" icon={MapPinned} bodyClass="px-4 pb-4">
-            <Bars rows={districts.map(([label, value]) => ({ label, value }))} />
-            <p className="mt-2 text-xs text-ink3">Incidents in each district.</p>
+            <Bars rows={places.slice(0, 12).map(([label, value]) => ({ label, value }))} />
+            <p className="mt-2 text-xs text-ink3">
+              Incidents in each {region ? "district" : "state"}
+              {more > 0 && `, and ${more} more with fewer`}.
+            </p>
           </Panel>
           <Panel title="Languages and readers" icon={Globe} bodyClass="px-4 pb-4 space-y-4">
             <Bars rows={languages.map(([l, value]) => ({ label: LANGUAGE[l].name, value }))} />

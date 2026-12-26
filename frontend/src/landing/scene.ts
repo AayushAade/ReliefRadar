@@ -27,13 +27,17 @@ import {
 } from "three";
 import { between, PINS, type Step } from "./journey";
 
-/** Mountains are drawn 9 times taller than life, so they read at this scale. The page says so. */
-const TALL = 9;
+/** One unit in the scene, in kilometres. India is about five units from north to south. */
+const UNIT = 680;
+/** Mountains are drawn 30 times taller than life, so they read at this scale. The page says so. */
+const TALL = 30;
+/** Land below this many metres is marked as low. */
+const LOW = 20;
 
 // Colours below are chosen as they should look on screen, so nothing converts them on the way.
 ColorManagement.enabled = false;
-const LON = 0.985 * 1.1132;
-const LAT = 1.1057;
+const LON = (Math.cos((21.85 * Math.PI) / 180) * 111.32) / UNIT;
+const LAT = 110.57 / UNIT;
 
 interface Ground {
   west: number;
@@ -59,7 +63,7 @@ export interface Relief {
 }
 
 /** Read the packed elevation texture exactly, with no colour management in the way. */
-async function readGround(): Promise<{ meta: Ground; metres: Float32Array; edge: Float32Array }> {
+async function readGround(): Promise<{ meta: Ground; metres: Float32Array; edge: Float32Array; lines: Uint8Array }> {
   const [meta, blob] = await Promise.all([fetch("/geo/terrain.json").then((r) => r.json() as Promise<Ground>), fetch("/geo/terrain.webp").then((r) => r.blob())]);
   const bitmap = await createImageBitmap(blob, { colorSpaceConversion: "none", premultiplyAlpha: "none" });
   const canvas = document.createElement("canvas");
@@ -72,11 +76,14 @@ async function readGround(): Promise<{ meta: Ground; metres: Float32Array; edge:
   const n = meta.width * meta.height;
   const metres = new Float32Array(n);
   const edge = new Float32Array(n);
+  const lines = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
-    metres[i] = (px[i * 4]! * 256 + px[i * 4 + 1]!) / 10 - 100;
+    // The top bit of the first byte marks a state border, the rest is height in half metres.
+    metres[i] = ((px[i * 4]! & 127) * 256 + px[i * 4 + 1]!) / 2 - 100;
+    lines[i] = px[i * 4]! >> 7;
     edge[i] = px[i * 4 + 2]! - 128;
   }
-  return { meta, metres, edge };
+  return { meta, metres, edge, lines };
 }
 
 /** Average over a small square, one direction at a time, so ridges read as ridges and not as needles. */
@@ -115,13 +122,13 @@ export async function createRelief(
   onReady: () => void,
   track?: (project: (lon: number, lat: number, lift: number) => { x: number; y: number }) => void,
 ): Promise<Relief> {
-  const { meta, metres, edge } = await readGround();
+  const { meta, metres, edge, lines } = await readGround();
   const { width: W, height: H } = meta;
-  const soft = blur(blur(metres, W, H, 3), W, H, 2);
+  const soft = blur(blur(metres, W, H, 2), W, H, 1);
   const mid = { lon: (meta.west + meta.east) / 2, lat: (meta.south + meta.north) / 2 };
   const X = (lon: number) => (lon - mid.lon) * LON;
   const Z = (lat: number) => (mid.lat - lat) * LAT;
-  const up = (m: number) => (Math.max(0, m) / 100_000) * TALL;
+  const up = (m: number) => (Math.max(0, m) / (UNIT * 1000)) * TALL;
   const height = (lon: number, lat: number) => {
     const c = Math.round(((lon - meta.west) / (meta.east - meta.west)) * (W - 1));
     const r = Math.round(((meta.north - lat) / (meta.north - meta.south)) * (H - 1));
@@ -147,7 +154,7 @@ export async function createRelief(
     uTeams: { value: 0 },
     uRain: { value: 0 },
     uDpr: { value: 1 },
-    uTall: { value: TALL / 100_000 },
+    uTall: { value: TALL / (UNIT * 1000) },
   } satisfies Record<string, IUniform>;
 
   // -- the land ---------------------------------------------------------------
@@ -156,21 +163,22 @@ export async function createRelief(
     packed[i * 4] = DataUtils.toHalfFloat(metres[i]!);
     packed[i * 4 + 1] = DataUtils.toHalfFloat(edge[i]!);
     packed[i * 4 + 2] = DataUtils.toHalfFloat(soft[i]!);
+    packed[i * 4 + 3] = DataUtils.toHalfFloat(lines[i]!);
   }
   const ground = new DataTexture(packed, W, H, RGBAFormat, HalfFloatType);
   ground.minFilter = ground.magFilter = LinearFilter;
   ground.needsUpdate = true;
 
   const small = Math.min(innerWidth, innerHeight) < 600;
-  const sx = small ? 200 : 328;
-  const sz = small ? 312 : 512;
+  const sx = small ? 230 : 400;
+  const sz = small ? 256 : 444;
   const plane = new PlaneGeometry((meta.east - meta.west) * LON, (meta.north - meta.south) * LAT, sx, sz);
   plane.rotateX(-Math.PI / 2);
   const land = new Mesh(
     plane,
     new ShaderMaterial({
       transparent: true,
-      uniforms: { ...u, uGround: { value: ground }, uTexel: { value: new Vector2(1 / W, 1 / H) } },
+      uniforms: { ...u, uGround: { value: ground }, uTexel: { value: new Vector2(1 / W, 1 / H) }, uLow: { value: LOW } },
       vertexShader: /* glsl */ `
         uniform sampler2D uGround; uniform float uTall;
         varying vec2 vUv; varying vec3 vPos;
@@ -184,33 +192,34 @@ export async function createRelief(
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
         }`,
       fragmentShader: /* glsl */ `
-        uniform sampler2D uGround; uniform vec2 uTexel; uniform float uTime, uWater, uMerged;
+        uniform sampler2D uGround; uniform vec2 uTexel; uniform float uTime, uWater, uLow;
         varying vec2 vUv; varying vec3 vPos;
         ${noise}
         float h(vec2 o){ vec4 t = texture2D(uGround, vUv + o*uTexel); return mix(t.b, max(t.r,0.), .45); }
         void main(){
-          vec2 g = texture2D(uGround, vUv).rg;
+          vec4 g = texture2D(uGround, vUv);
           float m = max(g.r, 0.), edge = g.g;
-          vec3 n = normalize(vec3(h(vec2(-1.2,0.)) - h(vec2(1.2,0.)), 215., h(vec2(0.,-1.2)) - h(vec2(0.,1.2))));
+          vec3 n = normalize(vec3(h(vec2(-1.2,0.)) - h(vec2(1.2,0.)), 620., h(vec2(0.,-1.2)) - h(vec2(0.,1.2))));
           float moon = max(dot(n, normalize(vec3(-.72,.5,.42))), 0.);
           float fill = max(dot(n, normalize(vec3(.6,.35,-.5))), 0.);
-          float t = clamp(m/2200., 0., 1.);
+          float t = clamp(m/5600., 0., 1.);
           vec3 low = vec3(.085,.185,.255), midc = vec3(.135,.300,.390), high = vec3(.60,.76,.92);
-          vec3 c = mix(low, midc, smoothstep(0.,.16,t));
-          c = mix(c, high, smoothstep(.22,.95,t));
+          vec3 c = mix(low, midc, smoothstep(0.,.14,t));
+          c = mix(c, high, smoothstep(.24,.92,t));
           c *= .34 + 1.10*pow(moon,1.25);
           c += vec3(.05,.08,.18)*fill;
-          // One line for every 200 m of height.
-          float f = m/200., w = fwidth(f);
+          // One line for every 500 m of height.
+          float f = m/500., w = fwidth(f);
           float line = 1. - smoothstep(0., 1.4, abs(fract(f-.5)-.5)/max(w,1e-4));
-          c += vec3(.30,.58,.80)*line*.26*smoothstep(12.,90.,m)*(1.-smoothstep(.35,1.1,w));
+          c += vec3(.30,.58,.80)*line*.20*smoothstep(40.,300.,m)*(1.-smoothstep(.30,.9,w));
+          c += vec3(.26,.46,.66)*smoothstep(.15,.8,g.a)*.62;
           // Water finds the low ground first. This is the real height of the land, not a forecast.
-          float level = uWater*11.;
-          float wob = (vnoise(vUv*vec2(150.,230.)+uTime*.12)-.5)*2.4*uWater;
-          float wet = smoothstep(level+.8, level-.8, m+wob) * step(.001,uWater) * smoothstep(0.,3.,edge);
+          float level = uWater*uLow;
+          float wob = (vnoise(vUv*vec2(150.,230.)+uTime*.12)-.5)*3.4*uWater;
+          float wet = smoothstep(level+1.4, level-1.4, m+wob) * step(.001,uWater) * smoothstep(0.,3.,edge);
           float glint = vnoise(vUv*vec2(420.,640.)+vec2(uTime*.35,-uTime*.22));
           vec3 water = mix(vec3(.07,.36,.80), vec3(.30,.70,1.), .15+.6*glint);
-          float rim = smoothstep(2.6,0.,abs(m+wob-level))*uWater;
+          float rim = smoothstep(4.,0.,abs(m+wob-level))*uWater;
           c = mix(c, water, wet*.86);
           c += vec3(.35,.75,1.)*rim*.32*smoothstep(0.,3.,edge);
           float isle = smoothstep(-1.,1.,edge);
@@ -270,7 +279,7 @@ export async function createRelief(
     let lat: number;
     let tries = 0;
     do {
-      const r = 0.05 + rnd() * 0.3;
+      const r = 0.3 + rnd() * 1.8;
       const a = rnd() * 6.283;
       lon = helps ? pin.lon + Math.cos(a) * r : meta.west + rnd() * (meta.east - meta.west);
       lat = helps ? pin.lat + Math.sin(a) * r : meta.south + rnd() * (meta.north - meta.south);
@@ -503,11 +512,13 @@ export async function createRelief(
     const s = between(p, story);
     const tall = size.w / size.h < 0.9;
     // On a narrow screen the picture sits in the upper part, over the text, and further away.
-    const back = tall ? 1.75 : size.w / size.h < 1.35 ? 1.22 : 1;
+    // The views of the whole country need the most room there, or its west coast falls off the edge. Seen from one side, it also sits off centre.
+    const whole = Math.min(1, Math.max(0, (Math.hypot(s.eye[0] - s.at[0], s.eye[1] - s.at[1], s.eye[2] - s.at[2]) - 4.5) / 1.4));
+    const back = tall ? 1.75 + 0.7 * whole : size.w / size.h < 1.35 ? 1.22 : 1;
     target.fromArray(s.at);
     camera.position.set(target.x + (s.eye[0] - target.x) * back + sway.x * 0.14, s.eye[1] * back + sway.y * 0.08, target.z + (s.eye[2] - target.z) * back);
     camera.lookAt(target);
-    camera.setViewOffset(size.w, size.h, tall ? 0 : -s.shift * size.w, tall ? size.h * 0.2 : 0, size.w, size.h);
+    camera.setViewOffset(size.w, size.h, tall ? (s.eye[0] - s.at[0]) * 0.055 * whole * size.w : -s.shift * size.w, tall ? size.h * 0.2 : 0, size.w, size.h);
     u.uWater.value = s.water;
     u.uSignals.value = s.signals;
     u.uSorted.value = s.sorted;

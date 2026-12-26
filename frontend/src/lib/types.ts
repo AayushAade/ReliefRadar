@@ -1,6 +1,7 @@
 /** The shapes the API sends. Kept in step with backend/reliefradar/models.py. */
 
-export type Language = "en" | "ml" | "hi";
+/** `xx` is a language the reader does not know. */
+export type Language = "en" | "ml" | "hi" | "as" | "bn" | "gu" | "kn" | "mr" | "or" | "pa" | "ta" | "te" | "ur" | "xx";
 export type Need = "rescue" | "medical" | "water" | "food" | "shelter" | "supplies";
 export type Priority = "critical" | "high" | "medium" | "low";
 export type MessageStatus = "processing" | "kept" | "filtered" | "duplicate" | "failed";
@@ -16,11 +17,17 @@ export interface Span {
 export interface Location {
   name: string | null;
   district: string | null;
+  state: string | null;
   lat: number | null;
   lon: number | null;
   precision: "gps" | "place" | "district" | "none";
   radius_km: number | null;
   set_by_operator: boolean;
+  /** Other towns in India with the same name. */
+  also: number;
+  /** A name that fits several places, so it has no point on the map yet. */
+  unsure: string | null;
+  choices: number;
 }
 export interface Extraction {
   needs: Need[];
@@ -101,7 +108,8 @@ export interface Incident {
   languages: Language[];
   options: TeamOption[];
   team_id: string | null;
-  replies: Record<Language, string>;
+  /** Only the languages that suit this place and these senders. */
+  replies: Partial<Record<Language, string>>;
   replies_edited: Language[];
   reply_approved: boolean;
   activity: Activity[];
@@ -113,6 +121,7 @@ export interface Team {
   kind: string;
   base: string;
   district: string;
+  state: string;
   lat: number;
   lon: number;
   capacity: number;
@@ -146,6 +155,8 @@ export interface BoardState {
   id: string;
   code: string;
   rev: number;
+  /** The state this board covers, or null for all of India. */
+  focus: string | null;
   replay: Replay;
   speeds: number[];
   stats: Stats;
@@ -160,10 +171,18 @@ export interface ClassScore {
   f1: number;
   count: number;
 }
+export interface Transfer {
+  size: number;
+  weighted_f1: number;
+  accuracy: number;
+  request_precision: number;
+  request_recall: number;
+}
 export interface Evaluation {
   trained: string;
   data: string;
   train_size: number;
+  events: number;
   test_size: number;
   weighted_f1: number;
   macro_f1: number;
@@ -172,6 +191,10 @@ export interface Evaluation {
   baseline_accuracy: number;
   classes: ClassScore[];
   confusion: number[][];
+  /** The same test, with a filter that never saw Kerala. */
+  new_place: Transfer;
+  /** A flood in another country that was kept out of training. */
+  new_country: Transfer;
 }
 export interface Meta {
   ai: { provider: "gemini" | "groq" | null; model: string | null; error: string | null };
@@ -179,11 +202,13 @@ export interface Meta {
   filter_model: boolean;
   evaluation: Evaluation | null;
   places: number;
+  states: string[];
   webhook: boolean;
 }
 export interface Place {
   name: string;
   district: string;
+  state: string;
   lat: number;
   lon: number;
 }
@@ -194,6 +219,8 @@ export interface Receipt {
   needs: Need[];
   people: number | null;
   place: string | null;
+  state: string | null;
+  unsure: string | null;
   precision: Location["precision"];
 }
 export type BoardEvent =
@@ -202,4 +229,5 @@ export type BoardEvent =
   | { type: "incident"; rev: number; data: Incident }
   | { type: "team"; rev: number; data: Team }
   | { type: "stats"; rev: number; data: Stats }
-  | { type: "replay"; rev: number; data: Replay };
+  | { type: "replay"; rev: number; data: Replay }
+  | { type: "focus"; rev: number; data: string | null };

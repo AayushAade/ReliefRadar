@@ -4,9 +4,9 @@ import { Link, useSearchParams } from "react-router";
 import { FeedRow, MARK_NAME, MessageText, Outcome } from "@/components/feed/message";
 import { Button, Chip, cx, Dialog, Empty, LanguageTag, Panel, PriorityBadge, Segmented } from "@/components/ui";
 import { VirtualList } from "@/components/ui/virtual";
-import { because, clock, day, headline, LANGUAGE, list, NEED, number, outcome, people, place, PRECISION, READER } from "@/lib/format";
+import { because, clock, day, headline, LANGUAGE, list, NEED, number, outcome, located, people, place, READER } from "@/lib/format";
 import { useBoard } from "@/lib/store";
-import type { Message } from "@/lib/types";
+import type { Language, Message } from "@/lib/types";
 import { useMedia, useMessages, useTitle } from "@/lib/use";
 
 type Shown = "all" | "kept" | "filtered";
@@ -68,7 +68,7 @@ function Detail({ message }: { message: Message }) {
             <Fact name="People">{people(x)}</Fact>
             <Fact name="Place">
               {place(x.location)}
-              <span className="block text-xs text-ink2">{PRECISION[x.location.precision]}</span>
+              <span className="block text-xs text-ink2">{located(x.location)}</span>
             </Fact>
             {x.landmark && <Fact name="Landmark">{x.landmark}</Fact>}
             {(x.danger.length > 0 || x.vulnerable.length > 0) && (
@@ -111,10 +111,10 @@ function AddMessage({ open, onClose, onAdded }: { open: boolean; onClose: () => 
   const add = useBoard((s) => s.addMessage);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const examples = [
-    "Water is entering our house near the temple in Aranmula, 5 people with a baby, send boat",
-    "ആലുവയിൽ ഞങ്ങൾ 8 പേർ ടെറസിൽ കുടുങ്ങി, വെള്ളം ഉയരുന്നു",
-    "कोझिकोड में दादी को दवा चाहिए, सड़क बंद है",
+  const examples: [Language, string][] = [
+    ["en", "Water is entering our house near the temple in Majuli, 5 people with a baby, send boat"],
+    ["hi", "दरभंगा में दादी को दवा चाहिए, सड़क बंद है"],
+    ["ta", "வேளச்சேரியில் 8 பேர் மொட்டை மாடியில் சிக்கியுள்ளோம், தண்ணீர் ஏறுகிறது"],
   ];
   return (
     <Dialog open={open} onClose={onClose} title="Add a message">
@@ -131,16 +131,16 @@ function AddMessage({ open, onClose, onAdded }: { open: boolean; onClose: () => 
         }}
       >
         <label htmlFor="new-message" className="mb-1.5 block text-xs text-ink2">
-          Paste a message in English, Malayalam or Hindi. Phone numbers are hidden before anything is stored.
+          Paste a message in any Indian language. Phone numbers are hidden before anything is stored.
         </label>
         <textarea id="new-message" autoFocus required minLength={3} maxLength={1200} rows={4} value={text} onChange={(e) => setText(e.target.value)} className="field text-sm" />
         <p className="mt-3 mb-1.5 text-xs text-ink2">Or try one of these</p>
         <div className="space-y-1.5">
-          {examples.map((x, n) => (
+          {examples.map(([l, x]) => (
             <button
               key={x}
               type="button"
-              lang={["en", "ml", "hi"][n]}
+              lang={l}
               onClick={() => setText(x)}
               className="block w-full truncate rounded-lg border border-line bg-panel2 px-3 py-2 text-left text-xs hover:border-line2"
             >
@@ -201,6 +201,7 @@ export default function Live() {
   useEffect(() => {
     if (atTop && !oldest) markSeen();
   }, [atTop, oldest, total, markSeen]);
+  const spoken = (Object.keys(LANGUAGE) as Language[]).filter((l) => l === language || messages.some((m) => m.language === l));
   const kept = messages.filter((m) => m.status !== "filtered" && m.status !== "failed").length;
 
   return (
@@ -236,9 +237,9 @@ export default function Live() {
           <span className="sr-only">Language</span>
           <select value={language} onChange={(e) => setLanguage(e.target.value)} className="field w-auto pr-2 max-md:h-11">
             <option value="">All languages</option>
-            {Object.entries(LANGUAGE).map(([k, l]) => (
-              <option key={k} value={k}>
-                {l.name}
+            {spoken.map((l) => (
+              <option key={l} value={l}>
+                {LANGUAGE[l].name}
               </option>
             ))}
           </select>
@@ -253,7 +254,7 @@ export default function Live() {
             <button
               type="button"
               onClick={() => setJump((n) => n + 1)}
-              className="arrive press absolute top-3 left-1/2 z-10 flex h-9 -translate-x-1/2 items-center gap-1.5 rounded-full bg-[#2583e0] px-4 text-xs font-semibold text-white shadow-lg"
+              className="arrive press absolute top-3 left-1/2 z-10 flex h-9 -translate-x-1/2 items-center gap-1.5 rounded-full bg-[#1d6fc7] px-4 text-xs font-semibold text-white shadow-lg"
             >
               <ArrowUp className="size-3.5" aria-hidden />
               {number(fresh)} new {fresh === 1 ? "message" : "messages"}

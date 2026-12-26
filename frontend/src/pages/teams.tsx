@@ -17,7 +17,13 @@ export default function Teams() {
   const region = useBoard((s) => s.region);
   const [show, setShow] = useState<"all" | "free" | "busy">("all");
   const go = useNavigate();
-  const rows = useMemo(() => teams.filter((t) => (!region || t.district === region) && (show === "all" || (show === "busy") === t.incident_ids.length > 0)), [teams, region, show]);
+  const rows = useMemo(
+    () =>
+      teams
+        .filter((t) => (!region || t.state === region) && (show === "all" || (show === "busy") === t.incident_ids.length > 0))
+        .sort((a, b) => b.incident_ids.length - a.incident_ids.length || a.state.localeCompare(b.state)),
+    [teams, region, show],
+  );
   const busy = teams.filter((t) => t.incident_ids.length).length;
   return (
     <div className="space-y-3">
@@ -56,7 +62,7 @@ export default function Teams() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <h2 className="leading-snug font-semibold">{t.name}</h2>
-                    <p className="text-xs text-ink2">{t.base === t.district ? t.base : `${t.base}, ${t.district}`}</p>
+                    <p className="text-xs text-ink2">{[...new Set([t.base, t.state])].join(", ")}</p>
                   </div>
                 </div>
                 <p className="mt-3 text-xs text-ink2">
