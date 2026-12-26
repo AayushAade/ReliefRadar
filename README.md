@@ -27,6 +27,8 @@ In a set of 1,582 public tweets from the 2018 Kerala floods, 117 asked for help.
 6. **Suggests** the nearest suitable team and drafts a reply in the sender's language.
 7. **Waits.** Nothing is assigned or sent until a person approves it.
 
+The incident list can be downloaded as a spreadsheet, with no phone numbers in it, for teams who work from paper or their own sheets.
+
 The built-in replay shows it end to end: 40 messages become 19 incidents, 5 of them critical.
 
 ## How it works
@@ -147,7 +149,10 @@ cd frontend && npm run build && npm run e2e      # clicks through the real produ
 
 - Phone numbers, emails and handles are masked before a message is stored, shown or sent to a language model.
 - To spot repeat callers, a number is kept only as a keyed hash. The number itself is never stored.
+  The key is yours: set `PHONE_SECRET`, or the server makes a random one and keeps it with its data.
 - A public report never shows other people's reports.
+- Each board and the server limit how many messages they accept, so a faked address cannot flood them. Set
+  `TRUSTED_PROXIES` if you know how many proxies sit in front of the server.
 - Boards are private to their link and are deleted after 12 hours.
 
 ## Known limits
