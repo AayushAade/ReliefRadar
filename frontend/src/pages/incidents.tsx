@@ -1,9 +1,10 @@
-import { ArrowDown, ArrowUp, SearchX, ShieldCheck, Search } from "lucide-react";
+import { ArrowDown, ArrowUp, Download, SearchX, ShieldCheck, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { IncidentPanel } from "@/components/incident/panel";
 import { Button, cx, Dialog, Empty, Panel, PriorityBadge, Segmented, StatusText } from "@/components/ui";
 import { ago, byUrgency, headline, isOpen, NEED, number, people, place, PRIORITIES, PRIORITY, STATUS } from "@/lib/format";
+import { saveSheet } from "@/lib/sheet";
 import { useBoard } from "@/lib/store";
 import type { Incident, IncidentStatus, Priority } from "@/lib/types";
 import { useIncidents, useMedia, useTitle } from "@/lib/use";
@@ -25,6 +26,7 @@ export default function Incidents() {
   const incidents = useIncidents();
   const teams = useBoard((s) => s.teams);
   const now = useBoard((s) => s.replay.clock);
+  const dataset = useBoard((s) => s.replay.dataset);
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState("");
   const [view, setView] = useState<"open" | "closed" | "all">("open");
@@ -107,6 +109,9 @@ export default function Incidents() {
             ))}
           </select>
         </label>
+        <Button icon={Download} className="max-md:h-11 md:ml-auto" disabled={!rows.length} onClick={() => saveSheet(rows, teams, dataset, now)}>
+          Download list
+        </Button>
       </div>
       <div className={cx("grid min-h-0 flex-1 gap-3", side && "grid-cols-[minmax(0,1fr)_420px]")}>
         <Panel label="Incident list" className="overflow-hidden" bodyClass="scroll">
