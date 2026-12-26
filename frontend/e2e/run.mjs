@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
@@ -196,6 +196,29 @@ const checks = {
     await until("only Assam", async () => (await rows()) === want);
     await area.selectOption("");
     await until("the whole country", async () => (await rows()) > want);
+    await page.done();
+  },
+
+  "download the incident list, as filtered and without phone numbers": async () => {
+    const b = await board();
+    const page = await visit("/dashboard/incidents?priority=critical", { id: b.id });
+    const saving = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download list" }).click();
+    const file = await saving;
+    assert.match(file.suggestedFilename(), /^reliefradar-test-messages-.+\.csv$/);
+    const lines = readFileSync(await file.path(), "utf8")
+      .trimEnd()
+      .split("\r\n");
+    const critical = (await state(b.id)).incidents.filter((i) => i.priority === "critical");
+    assert.equal(lines.length, critical.length + 1);
+    for (const i of critical)
+      assert.ok(
+        lines.some((l) => l.startsWith(`"${i.id}"`)),
+        `${i.id} is missing`,
+      );
+    assert.ok(!/90000 ?0/.test(lines.join()), "a phone number is in the file");
+    await page.getByRole("searchbox", { name: "Search incidents" }).fill("nothing like this");
+    await until("the button to switch off", () => page.getByRole("button", { name: "Download list" }).isDisabled());
     await page.done();
   },
 
