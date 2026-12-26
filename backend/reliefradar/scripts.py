@@ -67,6 +67,8 @@ def latin(word: str) -> list[str]:
     for i, p in enumerate(parts[:-1]):
         if p == ["n", ""] and parts[i + 1][0][:1] in ("p", "b", "m"):
             p[0] = "m"
+    if parts and parts[-1] == ["n", ""] and word[-1:] in "\u0c02\u0c82\u0d02":
+        parts[-1][0] = "m"  # In the south a final nasal sign is "m": Bhimavaram, Kollam.
     full = "".join(a + b for a, b in parts)
     if script_of(word) not in DROPS_FINAL_A:
         return [full]

@@ -4,6 +4,7 @@
     python tools/build_places.py <raw dir>
 
 The raw dir holds in/IN.txt, admin1.txt and admin2.txt from GeoNames, adm2.geojson from geoBoundaries,
+local_names.json from fetch_local_names.py (Wikidata, CC0),
 and words.txt, a list of everyday English words that must not be read as village names.
 
 Output: backend/data/places.json       states, districts and about eight thousand towns, held in memory
@@ -94,7 +95,7 @@ def spellings(raw_names, name):
         if fold(a) not in known:
             known.add(fold(a))
             keep.append(a)
-    return keep[:6] + sorted({a for a in raw_names if INDIC.search(a) and len(a) >= 2})[:14]
+    return keep[:6] + sorted({a for a in raw_names if INDIC.search(a) and len(a) >= 2})[:30]
 
 
 def middle(geometry):
@@ -111,15 +112,16 @@ def main(raw):
     grid = grid_of(shapes)
     where = [(None, None)] + [(f["properties"]["name"], f["properties"]["state"]) for f in shapes]
     rows, admin2, votes = [], {}, defaultdict(Counter)
+    local = json.loads((raw / "local_names.json").read_text())
     for c in geonames(raw):
         if c[7] == "ADM2":
-            admin2[c[10], c[11]] = (plain(c[1]), c[3].split(","))
+            admin2[c[10], c[11]] = (plain(c[1]), c[3].split(",") + local.get(c[0], []))
         if c[6] != "P" or c[7] in ("PPLH", "PPLW", "PPLCH"):
             continue
         lat, lon = float(c[4]), float(c[5])
         if i := cell(grid, lat, lon):
             votes[i][c[10], c[11]] += 1
-            rows.append((plain(c[1]).strip(), lat, lon, i, c[7], int(c[14] or 0), c[3].split(",") if c[3] else []))
+            rows.append((plain(c[1]).strip(), lat, lon, i, c[7], int(c[14] or 0), (c[3].split(",") if c[3] else []) + local.get(c[0], [])))
 
     # Districts: one record per name and state, with the spellings GeoNames knows when it is clearly the same district.
     districts, kerala = [], {v[0]: v for v in KERALA.values()}
@@ -132,7 +134,7 @@ def main(raw):
         short = re.sub(r"(?i)^district | (district|division)$", "", other)
         alts = [p["old"]] if p["old"] != p["name"] else []
         if fold(short) in (fold(p["name"]), fold(p["old"])) or fold(p["name"]) in {fold(plain(a)) for a in alt}:
-            alts += [re.sub(r"(?i) district$| जिला$| ज़िला$| জেলা$| જિલ્લો$| జిల్లా$| ಜಿಲ್ಲೆ$| மாவட்டம்$| ജില്ല$| ଜିଲ୍ଲା$| ਜ਼ਿਲ੍ਹਾ$", "", a) for a in spellings(alt, p["name"])]
+            alts += [re.sub(r"(?i) district$| जिला$| ज़िला$| जिल्हा$| জেলা$| জিলা$| જિલ્લો$| જિલ્લા$| జిల్లా$| ಜಿಲ್ಲೆ$| மாவட்டம்$| ജില്ല$| ଜିଲ୍ଲା$| ਜ਼ਿਲ੍ਹਾ$", "", a) for a in spellings(alt, p["name"])]
         if p["name"] in kerala:
             _, ml, hi, latin = kerala[p["name"]]
             alts += [*ml.split("|"), *hi.split("|"), *latin.split("|")]
@@ -181,7 +183,7 @@ def main(raw):
     for name, alt in STATES.items():
         pts = [middle(f["geometry"]) for f in shapes if f["properties"]["state"] == name]
         states.append(dict(name=name, lat=round(sum(p[0] for p in pts) / len(pts), 3), lon=round(sum(p[1] for p in pts) / len(pts), 3), alt=alt))
-    (DATA / "places.json").write_text(json.dumps(dict(source="GeoNames (CC BY 4.0), geoBoundaries (ODbL 1.0) and hand-checked names", short=SHORT, states=states, districts=districts, places=towns, common=sorted(words - COMMON), checked=len(PLACES), villages=len(villages)), ensure_ascii=False, separators=(",", ":")))
+    (DATA / "places.json").write_text(json.dumps(dict(source="GeoNames (CC BY 4.0), geoBoundaries (ODbL 1.0), Wikidata (CC0) and hand-checked names", short=SHORT, states=states, districts=districts, places=towns, common=sorted(words - COMMON), checked=len(PLACES), villages=len(villages)), ensure_ascii=False, separators=(",", ":")))
 
     path = DATA / "villages.sqlite"
     path.unlink(missing_ok=True)

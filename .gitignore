@@ -16,6 +16,7 @@ dist/
 var/
 raw/
 *.sqlite*
+!backend/data/villages.sqlite.xz
 # system
 .DS_Store
 .vercel

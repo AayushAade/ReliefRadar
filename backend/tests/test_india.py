@@ -70,3 +70,47 @@ def test_a_plea_in_nine_more_languages(language, text, people):
 def test_noise_from_any_state_is_filtered(text):
     text = clean(text)
     assert not decide(text, *detect_language(text), extract(text)).keep
+
+
+@pytest.mark.parametrize(
+    ("text", "name", "state"),
+    [
+        ("ঘাটালে আমরা ৬ জন ছাদে আটকে আছি, জল বাড়ছে, নৌকা পাঠান", "Ghatal", "West Bengal"),
+        ("ଭୁବନେଶ୍ୱର ବସଷ୍ଟାଣ୍ଡ ପାଖରେ ୫ ଜଣ ଅଟକି ଛନ୍ତି", "Bhubaneswar", "Odisha"),
+        ("ଜୟପୁରରେ ୫ ଜଣ ଅଟକି ଛନ୍ତି", "Jeypore", "Odisha"),
+        ("ಕೋಲಾರ ಬಸ್ ನಿಲ್ದಾಣದ ಬಳಿ 5 ಜನ ಸಿಲುಕಿದ್ದಾರೆ", "Kolar", "Karnataka"),
+        ("భీమవరంలో 5 మంది చిక్కుకున్నారు", "Bhimavaram", "Andhra Pradesh"),
+        ("ஓசூரில் 5 பேர் சிக்கியுள்ளனர்", "Hosur", "Tamil Nadu"),
+        ("ભરૂચ સ્ટેશન પાસે ૫ લોકો ફસાયા છે", "Bharuch", "Gujarat"),
+        ("दुर्ग जिले में 5 लोग फंसे हैं", "Durg", "Chhattisgarh"),
+        ("गया में 5 लोग फंसे हैं", "Gaya", "Bihar"),
+    ],
+)
+def test_towns_in_their_own_script(text, name, state):
+    at, _ = gazetteer().locate(text)
+    assert (at.name, at.state) == (name, state)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "আমরা ৬ জন ছাদে আটকে আছি, নৌকা পাঠান।",  # "Send" sounds like Patan.
+        "আমাদের বাড়িতে জল ঢুকেছে, পরিবার আটকে",  # "At home" sounds like Bari.
+        "এটা শিশু আছে, নাও লাগে",  # "One" is spelt like Etah.
+        "வீட்டில் தாத்தா உள்ளார், தண்ணீர் ஏறுகிறது",
+        "వరదలో తాత ఉన్నారు, పడవ కావాలి",
+        "വീട്ടിൽ മുത്തശ്ശി ഉണ്ട്, പള്ളിയിൽ 20 പേർ",
+        "ਘਰ ਵਿੱਚ ਪਾਣੀ ਆ ਗਿਆ, ਖਾਣਾ ਭੇਜੋ",
+        "ઘરમાં પાણી આવી ગયું, બધા ધાબા પર ગયા",
+        "हमारी बस्ती में पानी भर गया",
+        "आम्ही बारा जण छतावर आहोत",
+    ],
+)
+def test_everyday_words_are_not_towns(text):
+    at, _ = gazetteer().locate(text)
+    assert at.lat is None and at.unsure is None, at
+
+
+def test_a_shared_name_in_hindi_is_asked_about():
+    at, _ = gazetteer().locate("रामनगर में 5 लोग फंसे हैं")
+    assert at.lat is None and at.unsure == "Ramnagar" and at.choices > 100

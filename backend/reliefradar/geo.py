@@ -13,6 +13,8 @@ import os
 import re
 import sqlite3
 import threading
+from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -55,7 +57,21 @@ COMMON = set(
 # Real cities that must not be lost to the list above.
 CITIES = {"bangalore", "bengaluru", "chennai", "delhi", "goa", "mumbai", "mysore", "manali", "ooty", "coorg", "madikeri", "pala", "mala", "mannar", "eloor", "kalady", "mukkam", "pamba", "gaya", "puri", "mandi", "sagar"}
 # Hindi, Marathi and Bengali words that sound like a town: "gaya" is also "went", "puri" is also "whole".
-SOUNDS_LIKE = set("गया गयी गई पूरी पूरा पुरी सागर मंडी बड़ी बाली राम दमन पाली नाव घर पानी लोग मदद बाढ़ दवा खाना बच्चे छत सड़क नदी पुल रात दिन कल आज अब यहाँ यहां वहां वहाँ हम मेरे मेरी हमारे कोई कुछ बहुत जल्दी तुरंत कृपया भेजो भेजें करो करें चाहिए बंद है हैं था थे गांव गाँव जिला शहर पास मरीज दादी दादा माता पिता नानी परिवार पहली दूसरी मंजिल मंज़िल पर से में के का की को और भी तक नहीं".split())
+SOUNDS_LIKE = set("संभल गया गयी गई पूरी पूरा पुरी सागर मंडी बड़ी बाली राम दमन पाली नाव घर पानी लोग मदद बाढ़ दवा खाना बच्चे छत सड़क नदी पुल रात दिन कल आज अब यहाँ यहां वहां वहाँ हम मेरे मेरी हमारे कोई कुछ बहुत जल्दी तुरंत कृपया भेजो भेजें करो करें चाहिए बंद है हैं था थे गांव गाँव जिला शहर पास मरीज दादी दादा माता पिता नानी परिवार पहली दूसरी मंजिल मंज़िल पर से में के का की को और भी तक नहीं".split())
+# Common words of eleven languages that sound like some town: Bengali "send" is spelt almost like Patan in Gujarat.
+EVERYDAY = frozenset(w for w in (DATA / "everyday_words.txt").read_text(encoding="utf8").splitlines() if not w.startswith("#")) if (DATA / "everyday_words.txt").exists() else frozenset()
+# "Near", in the languages that write it as its own word after a place name.
+NEARBY = re.compile(r"^\s*(?:কাছে|নিকট|ওচৰ|પાસે|નજીક|ପାଖ|ନିକଟ|அருக|பக்க|దగ్గర|సమీప|ಬಳಿ|ಹತ್ತಿರ|അടുത്ത|സമീപ)")
+# Where each script is the everyday one on signs and phones.
+HOME = {
+    "beng": {"West Bengal", "Assam", "Tripura", "Manipur"},
+    "gujr": {"Gujarat", "Dadra and Nagar Haveli and Daman and Diu"},
+    "orya": {"Odisha"},
+    "taml": {"Tamil Nadu", "Puducherry"},
+    "telu": {"Andhra Pradesh", "Telangana", "Puducherry"},
+    "knda": {"Karnataka"},
+    "mlym": {"Kerala", "Lakshadweep", "Puducherry"},
+}
 
 CITY_STATES = {"Delhi", "Chandigarh", "Puducherry"}
 # Broad areas lose to any village named inside them.
@@ -284,7 +300,8 @@ class Gazetteer:
     def _hits(self, text: str) -> list[Hit]:
         hits: list[Hit] = []
         text = GROUPS.sub(lambda m: " " * len(m.group()), text)
-        spoken = bool(self.states_in(text))
+        states = {s for s, _, _ in self.states_in(text)}
+        spoken = bool(states)
         words = [(m.group(), m.start(), m.end()) for m in LATIN.finditer(text)]
         # Hashtags such as #ChengannurNeedsHelp or #chennairains hold several words.
         split = []
@@ -304,7 +321,8 @@ class Gazetteer:
                 if len(key := fold(phrase)) >= 3:
                     hits += self._latin_hits(text, phrase, key, start, end, size, spoken)
         for m in INDIC.finditer(text):
-            hits += self._indic_hits(text, m.group(), m.start(), m.end())
+            word = m.group().rstrip("।॥")  # The full stop of Hindi and Bengali.
+            hits += self._indic_hits(text, word, m.start(), m.start() + len(word), states) if word else []
         # With a state, a district or a town to check them against, plain capitalised words may be villages too.
         if spoken or any(h.place.tier <= 1 and h.score >= 62 for h in hits):
             taken = {h.start for h in hits}
@@ -347,14 +365,24 @@ class Gazetteer:
             hits += [Hit(p, start, end, 58 + (10 if cue else 0) + (6 if capital else 0)) for p in self.latin[best[0]] if p.tier <= 1]
         return hits
 
-    def _indic_hits(self, text: str, word: str, start: int, end: int) -> list[Hit]:
+    def _indic_hits(self, text: str, word: str, start: int, end: int, states: Iterable[str] = ()) -> list[Hit]:
+        """The same letters name Jaipur in Hindi and Jeypore in Odia, so towns where the script is at home come first."""
+        home, hits = HOME.get(script_of(word) or "", ()), self._indic_any(text, word, start, end, states)
+        for h in hits:
+            h.score += 13 if h.place.state in home else 0
+        return hits
+
+    def _indic_any(self, text: str, word: str, start: int, end: int, states: Iterable[str]) -> list[Hit]:
         hits: list[Hit] = []
         after = text[end : end + 12]
         explicit, follows = bool(DISTRICT_WORD.search(after)), bool(POSTPOSITION.search(after))
         spaced = script_of(word) in ("deva", "guru")  # Hindi and Punjabi keep "in" as its own word.
-        if word in SOUNDS_LIKE and not (follows and word in ("गया", "पुरी", "सागर", "मंडी", "दमन", "पाली")):
+        if word in SOUNDS_LIKE and not (follows and word in ("गया", "पुरी", "सागर", "मंडी", "दमन", "पाली", "संभल")):
             return hits
-        token, rest = word.translate(CHILLU), text[start:].translate(CHILLU)
+        if DISTRICT_WORD.match(word):
+            return hits
+        everyday = word in EVERYDAY and word not in SOUNDS_LIKE  # Those that got this far are followed by "in".
+        token, rest = word.translate(CHILLU), text[start:].translate(CHILLU).replace("-", " ")
         for name, p in self.indic.get(token[:2], []):
             if " " in name:
                 ok, length = rest.startswith(name), len(name)
@@ -364,18 +392,27 @@ class Gazetteer:
             if ok:
                 closeness = min(len(name), 10) + min(math.log10(p.pop + 1), 7) - (max(0, len(token) - len(name)) * 2 if spaced else 0)
                 hits.append(Hit(p, start, min(start + max(length, len(word)), len(text)), {0: 66, 1: 84, 2: 56}[p.tier] + closeness + (6 if follows else 0), explicit, reach=len(name)))
+        beside = bool(VILLAGE_WORD.search(text[max(0, start - 10) : start])) or bool(VILLAGE_WORD.search(after)) or bool(NEARBY.search(after))
+        if everyday:  # Joy or Anand, fort or Durg: only "district", "village" or its state makes it the town.
+            forms = {stem(f) for f in without_endings(word)}
+            return [h for h in hits if (explicit or beside or h.place.state in states) and any(stem(n) in forms for n in h.place.alt if INDIC.match(n))]
         if hits:  # "Silchar" in Bengali also begins with the letters of "Shillong": the longest match is the word meant.
             most = max(h.reach for h in hits)
             return [h for h in hits if h.reach == most]
-        beside = bool(VILLAGE_WORD.search(text[max(0, start - 10) : start])) or bool(VILLAGE_WORD.search(after))
-        for n, form in enumerate(without_endings(word)):
+        forms = without_endings(word)
+        if any(f in EVERYDAY for f in forms):  # "In the flood" is no more a place than "flood" is.
+            return hits
+        for n, form in enumerate(forms):
             joined = n > 0
-            if spaced and not (follows or joined or explicit or beside or after.startswith(",")) or len(form) < 3:
+            # A name known only by its sound needs something that says "place": an ending, a word such as "village", or a comma.
+            # Without one, only a town whose own state writes in this script will do.
+            sure = follows or joined or explicit or beside or after.startswith(",")
+            if len(form) < 3 or (spaced and not sure):
                 continue
             for key in dict.fromkeys(fold(s) for s in latin(form)):
                 if len(key) < 4 or (key in self.common and not (key in CITIES and (follows or joined))):
                     continue
-                hits += [Hit(p, start, end, {0: 58, 1: 74, 2: 44}[p.tier] + min(len(key), 10) + min(math.log10(p.pop + 1), 7) + (6 if follows or joined else 0), explicit) for p in self.latin.get(key, [])]
+                hits += [Hit(p, start, end, {0: 58, 1: 74, 2: 44}[p.tier] + min(len(key), 10) + min(math.log10(p.pop + 1), 7) + (6 if follows or joined else 0), explicit) for p in self.latin.get(key, []) if sure or p.state in HOME.get(script_of(word) or "", ())]
                 if (follows or joined or beside or after.startswith(",")) and len(key) >= 5:
                     hits += [Hit(p, start, end, (42 if beside else 28) + min(len(key), 10) + (28 if p.city else 0)) for p in self.villages.named(key)]
             if hits:
@@ -436,12 +473,19 @@ class Gazetteer:
             best = max(exact or local, key=lambda h: (h.score, h.place.weight))
             p = best.place
             twins = [h for h in local if h.start == best.start and h.place is not p and h.score >= best.score - 12 and h.backed >= best.backed and km((p.lat, p.lon), (h.place.lat, h.place.lon)) > 25]
-            same = [q for q in [*self.latin.get(fold(p.name), []), *self.villages.named(fold(p.name))] if q.tier and km((q.lat, q.lon), (p.lat, p.lon)) > 25]
-            where = states or ({focus} if focus == p.state else set())
+            called = [*self.latin.get(fold(p.name), []), *self.villages.named(fold(p.name)), *(h.place for h in hits if h.start == best.start)]
+            word = text[best.start : best.end]
+            heard = {fold(s) for form in without_endings(word) for s in latin(form)} if INDIC.match(word) else set()
+            if heard and fold(p.name) not in heard:  # Ramnagar in Hindi is an old name of Closepet, and the name of many other towns.
+                called += [q for key in heard for q in [*self.latin.get(key, []), *self.villages.named(key)]]
+            meant = {id(h.place) for h in hits if heard and h.start == best.start and h.score >= best.score - 12}
+            same = [q for q in {id(q): q for q in called}.values() if q.tier and km((q.lat, q.lon), (p.lat, p.lon)) > 25]
+            home = HOME.get(script_of(text[best.start : best.end]) or "", set())
+            where = states or ({focus} if focus == p.state else home if p.state in home else set())
             rivals = [h.place for h in twins] if best.backed else [q for q in same if not where or q.state in where]
             # "Ranni" is one town. The hundred villages spelt "Rani" sound alike but count for less.
             typed = text[best.start : best.end].lower() if text[best.start].isascii() else p.name.lower()
-            mine, others = (sum(q.weight * (1 if typed in (q.name.lower(), *map(str.lower, q.alt)) else 0.2) for q in group) for group in ([p], rivals))
+            mine, others = (sum(q.weight * (1 if typed in (q.name.lower(), *map(str.lower, q.alt)) or fold(q.name) in heard or id(q) in meant else 0.2) for q in group) for group in ([p], rivals))
             if mine / (mine + others) >= (0.5 if where or best.backed else 0.6):
                 also = sum(q.tier == 1 for q in same)
                 return self._place(p, also), Span(start=best.start, end=best.end, kind="place")
@@ -457,9 +501,11 @@ class Gazetteer:
         if guess:
             same = [h for h in hits if h.start == guess.start and h.place.tier and (not states or h.place.state in states)]
             if len(same) > 1 or not states:
-                key = fold(guess.place.name)
+                called = Counter(h.place.name for h in same) if INDIC.match(text[guess.start : guess.end]) else None
+                name = called.most_common(1)[0][0] if called else guess.place.name
+                key = fold(name)
                 known = [p for p in [*self.latin.get(key, []), *self.villages.named(key)] if p.tier and (not states or p.state in states)]
-                return Location(state=state, unsure=guess.place.name, choices=len({(p.lat, p.lon) for p in known})), Span(start=guess.start, end=guess.end, kind="place")
+                return Location(state=state, unsure=name, choices=len({(p.lat, p.lon) for p in known})), Span(start=guess.start, end=guess.end, kind="place")
         return nowhere
 
     @staticmethod
