@@ -321,6 +321,7 @@ export default function ReliefMap({ incidents, teams = [], selected, onSelect, r
   }, [teams, picked, team, ready]);
 
   const counts = useMemo(() => Object.fromEntries(PRIORITIES.map((p) => [p, placed.filter((i) => i.priority === p && isOpen(i)).length])), [placed]);
+  const missing = useMemo(() => incidents.filter((i) => isOpen(i) && !placed.includes(i)).length, [incidents, placed]);
   const zoom = (by: number) => map.current?.easeTo({ zoom: map.current.getZoom() + by, duration: calm() ? 0 : 250 });
 
   return (
@@ -382,6 +383,7 @@ export default function ReliefMap({ incidents, teams = [], selected, onSelect, r
             <span className="ml-auto pl-3 font-semibold text-ink tabular-nums">{counts[p]}</span>
           </li>
         ))}
+        {missing > 0 && <li className="mt-1 border-t border-sep pt-1.5 pb-0.5 text-[11px] text-ink3">{missing} without a place</li>}
       </ul>
 
       {stack && (

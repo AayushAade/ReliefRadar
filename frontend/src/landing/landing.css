@@ -1,0 +1,228 @@
+.lp {
+  --side: clamp(20px, 5vw, 88px);
+  font-size: 16px;
+  line-height: 1.6;
+  background: radial-gradient(120% 70vh at 70% 0, #10264a 0, transparent 70%), var(--color-bg);
+}
+.lp-h1 {
+  font-size: clamp(44px, 5.6vw, 84px);
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.lp-h2 {
+  font-size: clamp(32px, 3.9vw, 58px);
+  line-height: 1.04;
+  font-weight: 680;
+  letter-spacing: -0.038em;
+  text-wrap: balance;
+}
+.lp-h3 {
+  font-size: clamp(19px, 1.5vw, 22px);
+  line-height: 1.3;
+  font-weight: 640;
+  letter-spacing: -0.018em;
+}
+.lp-copy {
+  color: #b7c4d8;
+  font-size: clamp(16px, 1.2vw, 18.5px);
+  text-wrap: pretty;
+}
+
+.lp-top {
+  transition:
+    background-color 0.25s,
+    border-color 0.25s;
+}
+.lp-top[data-solid="true"] {
+  background: rgb(8 13 24 / 0.94);
+  border-color: var(--color-sep);
+}
+
+/* The model stays put while the chapters scroll over it. */
+.lp-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100lvh;
+  margin-bottom: -100vh;
+  margin-bottom: -100lvh;
+  overflow: hidden;
+}
+.lp-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.1s ease;
+}
+.lp-stage[data-ready="true"] canvas {
+  opacity: 1;
+}
+.lp-stage::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 22vh;
+  background: linear-gradient(transparent, var(--color-bg));
+}
+.lp-chapter {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 135vh;
+  padding: 100px var(--side);
+}
+.lp-stage + .lp-chapter {
+  min-height: 100vh;
+  min-height: 100svh;
+}
+.lp-chapter > .lp-words {
+  position: relative;
+  isolation: isolate;
+  width: min(500px, 100%);
+}
+/* Calmer ground behind the words, fading out before it reaches the model. */
+.lp-chapter > .lp-words::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -130px -190px;
+  background: radial-gradient(closest-side, rgb(8 13 24 / 0.93) 38%, rgb(8 13 24 / 0.7) 66%, transparent);
+  pointer-events: none;
+}
+.lp-chapter[data-side="right"] {
+  justify-content: flex-end;
+}
+@media (max-width: 899px) {
+  .lp-chapter {
+    align-items: flex-end;
+    min-height: 150vh;
+    padding-block: 58vh 12vh;
+  }
+  .lp-stage + .lp-chapter {
+    min-height: 100svh;
+    align-items: flex-start;
+    padding-block: max(250px, min(46svh, 100svh - 440px)) 28px;
+  }
+  .lp-chapter > .lp-words {
+    width: 100%;
+  }
+  .lp-chapter > .lp-words::before {
+    inset: -90px calc(var(--side) * -1) -60px;
+    background: linear-gradient(transparent, rgb(8 13 24 / 0.9) 100px, rgb(8 13 24 / 0.95) 85%, transparent);
+  }
+}
+
+/* Cards from the product, laid over the model. */
+.lp-card {
+  border: 1px solid #2f4668;
+  border-radius: 14px;
+  background: rgb(15 25 42 / 0.93);
+  box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.8);
+}
+.lp-float {
+  position: absolute;
+  width: 262px;
+  padding: 13px 15px;
+  font-size: 14px;
+  line-height: 1.5;
+  transition: opacity 0.35s;
+}
+@media (max-width: 1099px) {
+  .lp-float,
+  .lp-lines {
+    display: none;
+  }
+}
+.lp-stage[data-chapter="0"] .lp-float,
+.lp-stage[data-chapter="0"] .lp-lines {
+  opacity: 1;
+}
+.lp-stage .lp-float,
+.lp-stage .lp-lines {
+  opacity: 0;
+}
+.lp-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity 0.35s;
+}
+
+/* Reports sliding together into one incident, tied to the scroll. */
+.lp-merge > li {
+  position: relative;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: 0% 100%)) {
+    .lp-merge {
+      view-timeline: --merge block;
+    }
+    .lp-merge > li {
+      animation: lp-gather linear both;
+      animation-timeline: --merge;
+      animation-range: entry 40% cover 48%;
+    }
+    .lp-merge > li:nth-child(1) {
+      --x: -46px;
+      --y: -34px;
+      --r: -3deg;
+    }
+    .lp-merge > li:nth-child(2) {
+      --x: 58px;
+      --y: -8px;
+      --r: 2.5deg;
+    }
+    .lp-merge > li:nth-child(3) {
+      --x: -28px;
+      --y: 26px;
+      --r: -2deg;
+    }
+    .lp-drop {
+      animation: lp-drop linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 42%;
+    }
+    .lp-tilt {
+      animation: lp-tilt linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+  }
+}
+@keyframes lp-gather {
+  from {
+    translate: var(--x) var(--y);
+    rotate: var(--r);
+    opacity: 0.35;
+  }
+}
+@keyframes lp-drop {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.6;
+  }
+}
+@keyframes lp-tilt {
+  from {
+    transform: perspective(1600px) rotateX(16deg) scale(0.93);
+  }
+  to {
+    transform: perspective(1600px) rotateX(0) scale(1);
+  }
+}
+
+.lp-section {
+  padding: clamp(80px, 11vw, 168px) var(--side);
+}
+.lp-wrap {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+}

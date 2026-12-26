@@ -46,7 +46,7 @@ function Figure({
       <Sparkline
         values={series}
         color={color}
-        className="absolute right-0 bottom-0 h-11 w-[27%] opacity-80 [mask-image:linear-gradient(90deg,transparent,#000_40%)] max-sm:hidden"
+        className="absolute right-0 bottom-0 h-11 w-[19%] opacity-80 2xl:w-[27%] [mask-image:linear-gradient(90deg,transparent,#000_40%)] max-sm:hidden"
       />
     </div>
   );
@@ -140,7 +140,7 @@ function Situation({ incidents }: { incidents: Incident[] }) {
       title="Situation Overview"
       icon={ChartNoAxesCombined}
       className="h-full"
-      bodyClass="grid items-center gap-5 px-4 pb-4 sm:grid-cols-[minmax(0,1.2fr)_minmax(196px,1fr)]"
+      bodyClass="grid items-center gap-5 px-4 pb-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(196px,1fr)]"
       action={<Segmented label="Period" value={span} onChange={setSpan} options={Object.keys(WINDOWS).map((k) => ({ value: k as keyof typeof WINDOWS, label: k }))} />}
     >
       <Trend data={data} height={132} />
@@ -172,7 +172,7 @@ export default function Overview() {
         <Panel
           title={region ? `${region} relief map` : "Kerala relief map"}
           icon={Layers}
-          className="h-[500px] overflow-hidden"
+          className="board-top overflow-hidden"
           bodyClass="relative"
           action={
             <Link to="/dashboard/map" className={viewAll}>
@@ -184,7 +184,7 @@ export default function Overview() {
             <ReliefMap incidents={incidents} selected={shown?.id ?? null} onSelect={select} region={region} onRegion={setRegion} className="absolute inset-0" />
           </Suspense>
         </Panel>
-        <section aria-label="Selected incident" className="panel h-[500px] overflow-hidden max-lg:h-auto max-lg:max-h-[80dvh]">
+        <section aria-label="Selected incident" className="panel board-top overflow-hidden max-lg:!h-auto max-lg:max-h-[80dvh]">
           {shown ? (
             <IncidentPanel key={shown.id} incident={shown} />
           ) : (
@@ -198,7 +198,7 @@ export default function Overview() {
         <Panel
           title="Live Feed"
           icon={Activity}
-          className="h-[280px] overflow-hidden"
+          className="h-[248px] overflow-hidden"
           bodyClass="scroll"
           action={
             <Link to="/dashboard/live" className={viewAll}>
@@ -223,7 +223,7 @@ export default function Overview() {
         <Panel
           title="Priority Queue"
           icon={Flame}
-          className="h-[280px] overflow-hidden"
+          className="h-[248px] overflow-hidden"
           bodyClass="scroll"
           action={
             <Link to="/dashboard/incidents" className={viewAll}>
