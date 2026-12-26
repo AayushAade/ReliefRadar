@@ -1,0 +1,242 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter/index.css";
+@import "@fontsource-variable/noto-sans-malayalam/index.css";
+@import "@fontsource-variable/noto-sans-devanagari/index.css";
+
+@theme {
+  --font-sans: "Inter Variable", "Noto Sans Malayalam Variable", "Noto Sans Devanagari Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-bg: #080d18;
+  --color-side: #0b1220;
+  --color-panel: #101a2a;
+  --color-panel2: #131f32;
+  --color-raised: #17243a;
+  --color-hover: #1b2b42;
+  --color-line: #26364d;
+  --color-sep: #1c2a3d;
+  --color-line2: #344d70;
+  --color-focus: #55b7ff;
+
+  --color-ink: #f3f6fc;
+  --color-ink2: #a3b0c2;
+  --color-ink3: #8191a8;
+  --color-off: #536176;
+  --color-inverse: #07111f;
+
+  --color-critical: #ff4d5a;
+  --color-high: #ff9f43;
+  --color-medium: #38a9f5;
+  --color-low: #8293a8;
+  --color-ok: #2dd4a0;
+  --color-live: #27dca0;
+  --color-info: #4ea8ff;
+  --color-warn: #f7b84b;
+
+  --breakpoint-board: 87.5rem;
+
+  --radius-panel: 16px;
+  --radius-card: 12px;
+  --radius-control: 9px;
+  --radius-icon: 8px;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-inout: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-bg);
+    color: var(--color-ink);
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+    scrollbar-color: var(--color-line2) transparent;
+  }
+  body {
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button,
+  [role="button"],
+  select,
+  summary {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  :lang(ml) {
+    line-height: 1.65;
+  }
+  :lang(hi) {
+    line-height: 1.6;
+  }
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+  ::selection {
+    background: #1f5fa8;
+    color: #fff;
+  }
+}
+
+@layer components {
+  .panel {
+    background: var(--color-panel);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-panel);
+  }
+  .field {
+    height: 36px;
+    width: 100%;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--color-line);
+    background: var(--color-panel2);
+    padding-inline: 12px;
+    color: var(--color-ink);
+    transition: border-color 0.15s;
+  }
+  .field::placeholder {
+    color: var(--color-ink3);
+  }
+  .field:hover {
+    border-color: var(--color-line2);
+  }
+  textarea.field {
+    height: auto;
+    padding-block: 10px;
+    resize: vertical;
+  }
+  .scroll {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .skeleton {
+    border-radius: 8px;
+    background: var(--color-raised);
+    @media (prefers-reduced-motion: no-preference) {
+      animation: breathe 1.4s ease-in-out infinite;
+    }
+  }
+  .press {
+    transition:
+      transform 0.16s var(--ease-out),
+      background-color 0.15s,
+      border-color 0.15s,
+      color 0.15s;
+    &:active:not(:disabled) {
+      transform: scale(0.975);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      &:active:not(:disabled) {
+        transform: none;
+      }
+    }
+  }
+  /* Rows that arrive while the operator is watching. */
+  .arrive {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: arrive 0.24s var(--ease-out);
+    }
+  }
+  .tint {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: tint 1.6s ease-out;
+    }
+  }
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.5;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes tint {
+  from {
+    background-color: rgb(85 183 255 / 0.13);
+  }
+}
+@keyframes ring {
+  from {
+    transform: scale(0.75);
+    opacity: 0.75;
+  }
+  to {
+    transform: scale(2.3);
+    opacity: 0;
+  }
+}
+
+/* Overlays: dialogs and menus use the browser's own top layer. */
+dialog.sheet {
+  margin: auto;
+  width: min(480px, calc(100vw - 32px));
+  max-height: min(86dvh, 760px);
+  border: 1px solid var(--color-line2);
+  border-radius: var(--radius-panel);
+  background: var(--color-panel);
+  color: inherit;
+  padding: 0;
+  opacity: 0;
+  transform: scale(0.97);
+  transition:
+    opacity 0.2s var(--ease-out),
+    transform 0.2s var(--ease-out),
+    display 0.2s allow-discrete,
+    overlay 0.2s allow-discrete;
+  &[open] {
+    opacity: 1;
+    transform: none;
+    @starting-style {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+  &::backdrop {
+    background: rgb(4 8 16 / 0.72);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transform: none;
+  }
+}
+[popover].menu {
+  inset: auto;
+  margin: 0;
+  border: 1px solid var(--color-line2);
+  border-radius: 12px;
+  background: var(--color-raised);
+  color: inherit;
+  padding: 6px;
+  box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.7);
+  opacity: 0;
+  transform: translateY(-4px) scale(0.985);
+  transform-origin: top;
+  transition:
+    opacity 0.16s var(--ease-out),
+    transform 0.16s var(--ease-out),
+    display 0.16s allow-discrete,
+    overlay 0.16s allow-discrete;
+  &:popover-open {
+    opacity: 1;
+    transform: none;
+    @starting-style {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.985);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transform: none;
+  }
+}
