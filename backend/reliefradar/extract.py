@@ -27,6 +27,7 @@ COUNTS = [
 HEAD = re.compile("|".join(sorted(HEADS, key=len, reverse=True)))
 WHOLE = re.compile(rf"people|persons?|pple|ppl|members|villagers|residents|പേ[രർ]|ആളുക|അംഗങ്ങ|लोग|जन|सदस्य|\bper|aalukal|\blog\b|{PEOPLE}", re.IGNORECASE)
 FAMILY_OF = re.compile(rf"\b(?:family|group|team) of (?:{NUM}|({WORD}))\b", re.IGNORECASE)
+OF_US = re.compile(rf"(?<![\d/:-])(?<!\d\.)\b({NUM[1:-1]}|{WORD}) of us\b", re.IGNORECASE)
 WE_ARE = re.compile(rf"\bwe(?: are|'re) ({NUM}|{WORD})(?! ?(?:km|hours|days))\b", re.IGNORECASE)
 SMALL_GROUP = re.compile(r"(?<![\d/:-])(?<!\d\.)(\d{1,2}) of (?:my|our) (?:\w+ ){0,3}(?:friends?|family|relatives|members)", re.IGNORECASE)
 ALONE = re.compile(r"\b(?:alone|by (?:himself|herself))\b|ഒറ്റയ്ക്ക|തനിച്ച|अकेल|\botta\w+k\b|\bakel\w+", re.IGNORECASE)
@@ -62,6 +63,8 @@ def read_people(text: str) -> tuple[int | None, Span | None]:
     for pattern in (SMALL_GROUP, WE_ARE):
         if m := pattern.search(text):
             found.append((_number(m.group(1)) or 0, m.start(), m.end(), True))
+    if (m := OF_US.search(text)) and (n := _number(m.group(1)) or 0) > 1:  # "One of us is hurt" counts nobody.
+        found.append((n, m.start(), m.end(), True))
     found = [f for f in found if f[0]]
     if found:
         totals = [f for f in found if f[3]]

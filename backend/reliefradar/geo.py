@@ -334,6 +334,10 @@ class Gazetteer:
 
     def _latin_hits(self, text: str, phrase: str, key: str, start: int, end: int, size: int, spoken: bool) -> list[Hit]:
         low, hits = phrase.lower(), []
+        # "with a" run together sounds like the town of Vita. Small ordinary words side by side are not a name.
+        parts = low.split()
+        if size > 1 and any(len(w) <= 2 for w in parts) and all(len(w) <= 2 or w in self.common for w in parts) and not all(w[0].isupper() for w in phrase.split()):
+            return hits
         after = text[end : end + 14]
         cue = bool(CUE.search(text[max(0, start - 14) : start])) or bool(AFTER.search(after))
         capital, explicit = phrase[0].isupper(), bool(DISTRICT_WORD.search(after))

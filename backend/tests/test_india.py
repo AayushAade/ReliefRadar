@@ -114,3 +114,18 @@ def test_everyday_words_are_not_towns(text):
 def test_a_shared_name_in_hindi_is_asked_about():
     at, _ = gazetteer().locate("रामनगर में 5 लोग फंसे हैं")
     assert at.lat is None and at.unsure == "Ramnagar" and at.choices > 100
+
+
+@pytest.mark.parametrize("text", [
+    "Water is entering our house near the temple in Majuli. 5 of us with a baby, please send a boat",
+    "in Majuli with a baby, please send a boat",
+])
+def test_small_words_side_by_side_are_not_a_town(text):
+    place = extract(text).location
+    assert (place.name, place.state) == ("Majuli", "Assam")
+
+
+@pytest.mark.parametrize("text, people", [("5 of us stuck in Majuli", 5), ("three of us on the roof", 3), ("one of us is injured", None), ("10 of us, 2 of us hurt", 10)])
+def test_counts_of_us(text, people):
+    assert extract(text).people == people
+
