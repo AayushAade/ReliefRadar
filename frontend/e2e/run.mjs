@@ -394,6 +394,11 @@ const checks = {
       await page.getByRole("button", { name: "Read this message" }).click();
       await seen(page.locator('[aria-live="polite"]').getByText(want));
     }
+    // The message itself names the town, so look at what was understood, not at any mention of it.
+    await page.getByRole("button", { name: "English", exact: true }).click();
+    await page.getByRole("button", { name: "Read this message" }).click();
+    await seen(page.locator('[aria-live="polite"]').getByText("Majuli district, Assam"));
+    await seen(page.locator('[aria-live="polite"]').getByText("5 people"));
     await page.getByRole("link", { name: "Open the dashboard" }).first().click();
     await page.waitForURL("**/dashboard");
     await page.done();
