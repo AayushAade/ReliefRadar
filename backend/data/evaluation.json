@@ -1,0 +1,177 @@
+{
+ "trained": "2026-12-26",
+ "data": "HumAID, Kerala floods 2018 (QCRI)",
+ "train_size": 6402,
+ "test_size": 1582,
+ "weighted_f1": 0.734,
+ "macro_f1": 0.558,
+ "accuracy": 0.747,
+ "baseline_weighted_f1": 0.51,
+ "baseline_accuracy": 0.567,
+ "classes": [
+  {
+   "label": "caution_and_advice",
+   "precision": 0.692,
+   "recall": 0.321,
+   "f1": 0.439,
+   "count": 28
+  },
+  {
+   "label": "displaced_people_and_evacuations",
+   "precision": 1.0,
+   "recall": 0.091,
+   "f1": 0.167,
+   "count": 11
+  },
+  {
+   "label": "infrastructure_and_utility_damage",
+   "precision": 0.738,
+   "recall": 0.525,
+   "f1": 0.614,
+   "count": 59
+  },
+  {
+   "label": "injured_or_dead_people",
+   "precision": 0.828,
+   "recall": 0.736,
+   "f1": 0.779,
+   "count": 72
+  },
+  {
+   "label": "not_humanitarian",
+   "precision": 0.38,
+   "recall": 0.3,
+   "f1": 0.335,
+   "count": 90
+  },
+  {
+   "label": "other_relevant_information",
+   "precision": 0.536,
+   "recall": 0.471,
+   "f1": 0.501,
+   "count": 189
+  },
+  {
+   "label": "requests_or_urgent_needs",
+   "precision": 0.609,
+   "recall": 0.598,
+   "f1": 0.603,
+   "count": 117
+  },
+  {
+   "label": "rescue_volunteering_or_donation_effort",
+   "precision": 0.819,
+   "recall": 0.929,
+   "f1": 0.871,
+   "count": 851
+  },
+  {
+   "label": "sympathy_and_support",
+   "precision": 0.764,
+   "recall": 0.667,
+   "f1": 0.712,
+   "count": 165
+  }
+ ],
+ "confusion": [
+  [
+   9,
+   0,
+   1,
+   0,
+   1,
+   9,
+   2,
+   5,
+   1
+  ],
+  [
+   0,
+   1,
+   1,
+   2,
+   0,
+   1,
+   2,
+   4,
+   0
+  ],
+  [
+   0,
+   0,
+   31,
+   0,
+   4,
+   15,
+   0,
+   6,
+   3
+  ],
+  [
+   0,
+   0,
+   2,
+   53,
+   2,
+   1,
+   2,
+   9,
+   3
+  ],
+  [
+   0,
+   0,
+   1,
+   0,
+   27,
+   29,
+   3,
+   27,
+   3
+  ],
+  [
+   4,
+   0,
+   2,
+   2,
+   26,
+   89,
+   5,
+   55,
+   6
+  ],
+  [
+   0,
+   0,
+   0,
+   3,
+   1,
+   1,
+   70,
+   38,
+   4
+  ],
+  [
+   0,
+   0,
+   4,
+   2,
+   5,
+   17,
+   18,
+   791,
+   14
+  ],
+  [
+   0,
+   0,
+   0,
+   2,
+   5,
+   4,
+   13,
+   31,
+   110
+  ]
+ ]
+}

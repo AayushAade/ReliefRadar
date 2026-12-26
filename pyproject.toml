@@ -1,0 +1,13 @@
+[tool.ruff]
+line-length = 220
+target-version = "py312"
+exclude = ["backend/.venv", "frontend"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC", "S"]
+ignore = ["S101", "S105", "S311", "S603", "S607", "E501", "S310"]
+
+[tool.ruff.lint.per-file-ignores]
+"tools/*" = ["E401", "E701", "E702", "S", "B905"]
+"ml/*" = ["E401", "E402", "E701", "E702", "S", "UP031"]
+"backend/tests/*" = ["S"]
