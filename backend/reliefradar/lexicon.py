@@ -19,7 +19,7 @@ NEEDS: dict[str, re.Pattern[str]] = {
         r"\b(?:need|require|requires|requiring|send|want)s?(?: \w+){0,2} (?:rescue|boats?|evacuation|airlift\w*|helicopter)\b",
         r"\b(?:boats?|helicopter|airlift|rescue|evacuation)(?: is| are)?(?: \w+)? (?:needed|required)\b",
         r"\b(?:please |pls |plz )(?:save|evacuate|rescue|airlift)\b", r"\bsave (?:us|them|him|her|my)\b", r"\bevacuate (?:us|them|him|her)\b",
-        r"\b(?:can ?not|can'?t|unable to) (?:get|come|move) out\b", r"\bwater (?:has )?entered\b",
+        r"\b(?:can ?not|can'?t|unable to) (?:get|come|move) out\b", r"\bwater (?:has |is |was )?enter(?:ed|ing|s)\b", r"\bwater (?:has |is )?(?:came|come|comes|coming|got|gets) (?:in|into|inside)\b",
         "രക്ഷിക്ക", "രക്ഷപ്പെടുത്ത", "രക്ഷാപ്രവർത്തക", "കുടുങ്ങി", "ഒറ്റപ്പെട്ട", "ഒഴിപ്പിക്ക", r"വെള്ളം കയറി", r"വീട്ടിൽ വെള്ളം",
         r"(?:ബോട്ട്|വള്ളം|ഹെലികോപ്റ്റർ)(?: \S+)? ?(?:വേണം|അയക്ക|ആവശ്യ)",
         r"\brakshikk\w*", r"\bkudung\w*", r"\bottapett\w*", r"\bvellam kayar\w*", r"\b(?:boat|vallam) (?:venam|ayakk\w*)",
@@ -28,8 +28,8 @@ NEEDS: dict[str, re.Pattern[str]] = {
     ),
     "medical": rx(
         r"\bmedicines?\b", r"\binsulin\b", r"\bdialysis\b", r"\boxygen\b", r"\bambulance\b", r"\bdoctors?\b", r"\binjur(?:ed|y)\b", r"\bbleeding\b",
-        r"\bmedical (?:help|emergency|attention|aid|assistance|support)\b", r"\bheart (?:patient|attack)\b", r"\blabou?r pain\b", r"\bpregnant\b", r"\bfever\b", r"\btablets?\b",
-        "മരുന്ന", "ഇൻസുലിൻ", "ഡോക്ടർ", "ഗർഭിണി", "ഡയാലിസിസ്", "ആംബുലൻസ്", "ഓക്സിജൻ", "രോഗി", "പരിക്ക", r"\bmarunn\w*",
+        r"\bmedical (?:help|emergency|attention|aid|assistance|support)\b", r"\bheart (?:patient|attack)\b", r"\bchest pain\b", r"\blabou?r pain\b", r"\bpregnant\b", r"\bfever\b", r"\btablets?\b",
+        "മരുന്ന", "ഇൻസുലിൻ", "ഡോക്ടർ", "ഡോക്ടറ", "ഗർഭിണി", "ഡയാലിസിസ്", "ആംബുലൻസ്", "ഓക്സിജൻ", "രോഗി", "പരിക്ക", r"\bmarunn\w*",
         "दवा", "इंसुलिन", "डॉक्टर", "गर्भवती", "बीमार", "एम्बुलेंस", "मरीज", "मरीज़", "ऑक्सीजन", "डायलिसिस", "घायल", r"\bdawai?\b",
     ),
     "water": rx(
@@ -80,7 +80,7 @@ DANGER: dict[str, re.Pattern[str]] = {
 VULNERABLE: dict[str, re.Pattern[str]] = {
     "Elderly": rx(
         r"\belder(?:ly|s)\b", r"\bold (?:people|couple|man|woman|parents|age|mother|father|lady)\b", r"\baged (?:people|parents|mother|father|couple)\b", r"\bgrand ?(?:mother|father|parents|ma|pa)\b", r"\bsenior citizens?\b",
-        "പ്രായമായ", "വൃദ്ധ", "വയസ്സായ", "മുത്തശ്ശ", "അമ്മൂമ്മ", "അപ്പൂപ്പ", "बुजुर्ग", "बुज़ुर्ग", "बूढ़", "वृद्ध", "दादी", "दादा", r"\bbujurg\b",
+        "പ്രായമായ", "വൃദ്ധ", "വയസ്സായ", "മുത്തശ്ശ", "അമ്മൂമ്മ", "അപ്പൂപ്പ", "बुजुर्ग", "बुज़ुर्ग", "बूढ़", "वृद्ध", "दादी", "दादा", "नानी", "नाना जी", r"\bbujurg\b", r"\b(?:dadi|daadi|nani|naani)\b", r"\b(?:ammumma|ammoomma|appuppan|muthassi)\w*",
     ),
     "Children": rx(
         r"\bchild(?:ren)?\b", r"\b(?:small |little )?kids?\b", r"\bbab(?:y|ies)\b", r"\binfants?\b", r"\btoddlers?\b", r"\bnew ?born\b",
@@ -139,7 +139,7 @@ SAFE = rx(
 )
 
 PAST = rx(
-    r"\bwere (?:stranded|trapped|stuck|rescued|evacuated)\b", r"\b(?:was|were|had been) (?:being )?(?:rescued|evacuated|airlifted|shifted)\b", r"\brescued\b", r"\bsaved (?:many|more|over|\d)", r"\bhelped (?:more|over|\d)", r"\bhelped to save\b",
+    r"\bwere (?:stranded|trapped|stuck|rescued|evacuated)\b", r"\b(?:was|were|had been) (?:being )?(?:rescued|evacuated|airlifted|shifted)\b", r"\brescued\b", r"\bsaved (?:an?|the|many|more|over|\d)", r"\bhelped (?:more|over|\d)", r"\bhelped to save\b",
 )
 
 NUMBER_WORDS = {

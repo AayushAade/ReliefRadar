@@ -54,7 +54,21 @@ def test_bad_input_is_refused(client):
     s = client.post("/api/workspaces", json={"dataset": "live"}).json()
     assert client.post(f"/api/report/{s['code']}", json={"text": "x" * 2000}).status_code == 422
     assert client.get("/api/workspaces/nope").status_code == 404
-    assert client.get("/../backend/.env").status_code == 404
+
+
+def test_only_the_built_site_is_served(client, monkeypatch, tmp_path):
+    site = tmp_path / "dist"
+    (site / "assets").mkdir(parents=True)
+    (site / "index.html").write_text("<title>app</title>")
+    (site / "assets/app.js").write_text("run()")
+    (tmp_path / ".env").write_text("KEY=secret")
+    monkeypatch.setattr(settings(), "frontend_dir", site)
+    for path in ("/../.env", "/%2e%2e/.env", "/..%2f.env", "/assets/../../.env", "/assets/..%2f..%2f.env", "//etc/passwd"):
+        assert "secret" not in client.get(path).text, path
+    assert client.get("/dashboard/live").text == "<title>app</title>"
+    good, gone = client.get("/assets/app.js"), client.get("/assets/old.js")
+    assert "immutable" in good.headers["cache-control"] and good.headers["content-security-policy"]
+    assert gone.status_code == 404 and "cache-control" not in gone.headers
 
 
 def test_place_search(client):

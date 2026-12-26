@@ -16,6 +16,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
+from starlette.datastructures import MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from .classify import model
 from .config import BACKEND, settings
@@ -47,16 +49,32 @@ CSP = (
 )
 
 
-@app.middleware("http")
-async def headers(request: Request, call_next):
-    response = await call_next(request)
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    if not request.url.path.startswith("/api/docs"):
-        response.headers["Content-Security-Policy"] = CSP
-    if request.url.path.startswith("/assets/"):
-        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
-    return response
+class SecurityHeaders:
+    """Works on the raw connection, so a browser that leaves a live stream early is not an error."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        path = scope["path"]
+
+        async def labelled(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                headers["X-Content-Type-Options"] = "nosniff"
+                headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+                if not path.startswith("/api/docs"):
+                    headers["Content-Security-Policy"] = CSP
+                if path.startswith("/assets/") and message["status"] == 200:
+                    headers["Cache-Control"] = "public, max-age=31536000, immutable"
+            await send(message)
+
+        await self.app(scope, receive, labelled)
+
+
+app.add_middleware(SecurityHeaders)
 
 
 @app.exception_handler(Refused)
@@ -290,6 +308,8 @@ async def page(path: str) -> FileResponse:
     file = (root / path).resolve()
     if path and file.is_relative_to(root) and file.is_file():
         return FileResponse(file)
+    if path.startswith("assets/"):  # A file from an older build. Answering with the page would break it for good.
+        raise HTTPException(404, "Not found")
     if not (root / "index.html").exists():
         raise HTTPException(404, "The dashboard has not been built. Run npm run build in frontend/.")
     return FileResponse(root / "index.html", headers={"Cache-Control": "no-cache"})

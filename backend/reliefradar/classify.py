@@ -80,6 +80,8 @@ def distress(text: str, x: Extraction) -> tuple[int, dict[str, int]]:
     noise = {k: len(p.findall(text)) for k, p in lx.NOISE.items()}
     specific = x.location.precision in ("gps", "place")
     danger = set(x.danger) - {"Trapped"}
+    # Someone at risk is named and asks for something: "grandmother needs medicine", "milk for the baby".
+    person = bool(x.vulnerable) and bool(set(x.needs) - {"rescue", "supplies"})
     score = 0
     score += 2 if "rescue" in x.needs else 0
     score += 1 if set(x.needs) - {"rescue", "supplies"} else 0
@@ -92,7 +94,9 @@ def distress(text: str, x: Extraction) -> tuple[int, dict[str, int]]:
     score += 1 if PHONE_MARK in text else 0
     score += 1 if danger else 0
     score += 1 if "Medical emergency" in danger else 0
-    score += 1 if lx.ASK.search(text) and set(x.needs) - {"rescue"} and (specific or x.landmark) else 0
+    score += 1 if person else 0
+    # Kozhikode and Kottayam are cities as well as districts, so a district is enough when a person is named.
+    score += 1 if lx.ASK.search(text) and set(x.needs) - {"rescue"} and (specific or x.landmark or (person and x.location.name)) else 0
     score -= 2 if noise["appeal"] else 0
     score -= 3 if noise["offer"] else 0
     score -= min(2 * noise["news"], 4)
@@ -119,14 +123,18 @@ def decide(text: str, language: str, romanised: bool, x: Extraction) -> Decision
     # Without a place, a message must describe particular people, or it is an appeal for the whole state.
     named = x.location.precision != "none"
     particular = bool(x.people and x.people < 500) or bool(lx.CLOSE.search(text)) or len(set(x.danger) - {"Trapped"}) >= 2
-    if not named and not ("rescue" in x.needs and particular and lx.CALL.search(text) and not x.area_report):
+    # Insulin, oxygen or a birth cannot wait for a better address: it is shown with its place marked unknown.
+    acute = "medical" in x.needs and ("Medical emergency" in x.danger or "Pregnant" in x.vulnerable) and not any(noise.values())
+    pressing = acute or ("rescue" in x.needs and particular)
+    if not named and not (pressing and lx.CALL.search(text) and not x.area_report):
         score = min(score, KEEP_AT - 2)
 
+    asks = "Asks for help" if named else "Asks for help, place not given"
     if score >= KEEP_AT:
         agrees = label in (None, REQUEST)
-        return Decision(keep=True, reason="Asks for help", label=label, confidence=confidence, method="rules" if label is None else "model" if agrees else "safety_rule")
+        return Decision(keep=True, reason=asks, label=label, confidence=confidence, method="rules" if label is None else "model" if agrees else "safety_rule")
     if scores and label == REQUEST and score >= KEEP_AT - 1 and x.needs:
-        return Decision(keep=True, reason="Asks for help", label=label, confidence=confidence, method="model")
+        return Decision(keep=True, reason=asks, label=label, confidence=confidence, method="model")
     if x.needs and lx.CALL.search(text) and score >= KEEP_AT - 1 and not named and not any(noise.values()):
         return Decision(keep=True, reason="Asks for help, place not given", label=label, confidence=confidence, method="safety_rule" if label else "rules")
     if is_safe_update(text):
