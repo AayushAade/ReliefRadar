@@ -5,7 +5,6 @@ import {
   Color,
   ColorManagement,
   DataTexture,
-  DataUtils,
   DoubleSide,
   HalfFloatType,
   InstancedBufferAttribute,
@@ -25,6 +24,7 @@ import {
   WebGLRenderer,
   type IUniform,
 } from "three";
+import { prepareGround, type Land } from "./ground";
 import { between, PINS, type Step } from "./journey";
 
 /** One unit in the scene, in kilometres. India is about five units from north to south. */
@@ -38,15 +38,6 @@ const LOW = 20;
 ColorManagement.enabled = false;
 const LON = (Math.cos((21.85 * Math.PI) / 180) * 111.32) / UNIT;
 const LAT = 110.57 / UNIT;
-
-interface Ground {
-  west: number;
-  south: number;
-  east: number;
-  north: number;
-  width: number;
-  height: number;
-}
 
 const TONES = { critical: "#ff4d5a", high: "#ff9f43", medium: "#38a9f5" };
 
@@ -62,52 +53,20 @@ export interface Relief {
   dispose: () => void;
 }
 
-/** Read the packed elevation texture exactly, with no colour management in the way. */
-async function readGround(): Promise<{ meta: Ground; metres: Float32Array; edge: Float32Array; lines: Uint8Array }> {
-  const [meta, blob] = await Promise.all([fetch("/geo/terrain.json").then((r) => r.json() as Promise<Ground>), fetch("/geo/terrain.webp").then((r) => r.blob())]);
-  const bitmap = await createImageBitmap(blob, { colorSpaceConversion: "none", premultiplyAlpha: "none" });
-  const canvas = document.createElement("canvas");
-  canvas.width = meta.width;
-  canvas.height = meta.height;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
-  ctx.drawImage(bitmap, 0, 0);
-  bitmap.close();
-  const px = ctx.getImageData(0, 0, meta.width, meta.height).data;
-  const n = meta.width * meta.height;
-  const metres = new Float32Array(n);
-  const edge = new Float32Array(n);
-  const lines = new Uint8Array(n);
-  for (let i = 0; i < n; i++) {
-    // The top bit of the first byte marks a state border, the rest is height in half metres.
-    metres[i] = ((px[i * 4]! & 127) * 256 + px[i * 4 + 1]!) / 2 - 100;
-    lines[i] = px[i * 4]! >> 7;
-    edge[i] = px[i * 4 + 2]! - 128;
-  }
-  return { meta, metres, edge, lines };
-}
-
-/** Average over a small square, one direction at a time, so ridges read as ridges and not as needles. */
-function blur(src: Float32Array, w: number, h: number, r: number): Float32Array {
-  const mid = new Float32Array(src.length);
-  const out = new Float32Array(src.length);
-  const n = 2 * r + 1;
-  for (let y = 0; y < h; y++) {
-    let sum = 0;
-    for (let k = -r; k <= r; k++) sum += Math.max(0, src[y * w + Math.max(0, Math.min(w - 1, k))]!);
-    for (let x = 0; x < w; x++) {
-      mid[y * w + x] = sum / n;
-      sum += Math.max(0, src[y * w + Math.min(w - 1, x + r + 1)]!) - Math.max(0, src[y * w + Math.max(0, x - r)]!);
-    }
-  }
-  for (let x = 0; x < w; x++) {
-    let sum = 0;
-    for (let k = -r; k <= r; k++) sum += mid[Math.max(0, Math.min(h - 1, k)) * w + x]!;
-    for (let y = 0; y < h; y++) {
-      out[y * w + x] = sum / n;
-      sum += mid[Math.min(h - 1, y + r + 1) * w + x]! - mid[Math.max(0, y - r) * w + x]!;
-    }
-  }
-  return out;
+/** The terrain, prepared off the page's own thread, or on it where the browser cannot do that. */
+function readLand(): Promise<Land> {
+  const here = () => prepareGround((width, height) => Object.assign(document.createElement("canvas"), { width, height }));
+  if (typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined") return here();
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL("./ground.worker.ts", import.meta.url), { type: "module" });
+    const done = (land: Land | null) => {
+      worker.terminate();
+      if (land) resolve(land);
+      else here().then(resolve, reject);
+    };
+    worker.onmessage = (e: MessageEvent<Land | null>) => done(e.data);
+    worker.onerror = () => done(null);
+  });
 }
 
 const noise = /* glsl */ `
@@ -122,9 +81,8 @@ export async function createRelief(
   onReady: () => void,
   track?: (project: (lon: number, lat: number, lift: number) => { x: number; y: number }) => void,
 ): Promise<Relief> {
-  const { meta, metres, edge, lines } = await readGround();
+  const { meta, soft, edge, packed } = await readLand();
   const { width: W, height: H } = meta;
-  const soft = blur(blur(metres, W, H, 2), W, H, 1);
   const mid = { lon: (meta.west + meta.east) / 2, lat: (meta.south + meta.north) / 2 };
   const X = (lon: number) => (lon - mid.lon) * LON;
   const Z = (lat: number) => (mid.lat - lat) * LAT;
@@ -158,13 +116,6 @@ export async function createRelief(
   } satisfies Record<string, IUniform>;
 
   // -- the land ---------------------------------------------------------------
-  const packed = new Uint16Array(W * H * 4);
-  for (let i = 0; i < W * H; i++) {
-    packed[i * 4] = DataUtils.toHalfFloat(metres[i]!);
-    packed[i * 4 + 1] = DataUtils.toHalfFloat(edge[i]!);
-    packed[i * 4 + 2] = DataUtils.toHalfFloat(soft[i]!);
-    packed[i * 4 + 3] = DataUtils.toHalfFloat(lines[i]!);
-  }
   const ground = new DataTexture(packed, W, H, RGBAFormat, HalfFloatType);
   ground.minFilter = ground.magFilter = LinearFilter;
   ground.needsUpdate = true;
