@@ -1,0 +1,15 @@
+# Render reads this file when you choose New > Blueprint and pick this repository.
+services:
+  - type: web
+    name: reliefradar
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    envVars:
+      - key: PHONE_SECRET
+        generateValue: true
+      - key: WEBHOOK_TOKEN
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false

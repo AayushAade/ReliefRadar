@@ -1,0 +1,11 @@
+**/.git
+**/.DS_Store
+**/.env
+**/.env.*
+**/.venv
+**/node_modules
+**/dist
+**/__pycache__
+**/*.egg-info
+backend/var
+raw
