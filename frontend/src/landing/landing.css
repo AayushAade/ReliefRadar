@@ -221,6 +221,64 @@
 .lp-section {
   padding: clamp(80px, 11vw, 168px) var(--side);
 }
+/* The closing picture. Its sky fades into the page, and the words sit in the sky. */
+.lp-close {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: max(620px, min(100svh, 62vw));
+  padding: clamp(72px, 7vw, 116px) var(--side) 28px;
+  overflow: clip;
+  text-align: center;
+}
+.lp-close img {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 100%;
+  mask-image: linear-gradient(transparent, #000 42%);
+}
+/* Darkens the water, so the line about 112 never sits on a bright reflection. */
+.lp-close::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: -1;
+  height: 190px;
+  background: linear-gradient(transparent, var(--color-bg) 78%);
+}
+@media (max-width: 700px) {
+  .lp-close {
+    min-height: max(640px, 100svh);
+    padding-top: 100px;
+  }
+  .lp-close img {
+    inset: auto 0 0;
+    height: 66%;
+    object-position: 28% 100%;
+    mask-image: linear-gradient(transparent, #000 38%);
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .lp-close img {
+      transform-origin: 50% 100%;
+      animation: lp-settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 60%;
+    }
+  }
+}
+@keyframes lp-settle {
+  from {
+    scale: 1.09;
+  }
+}
 .lp-wrap {
   width: 100%;
   max-width: 1280px;

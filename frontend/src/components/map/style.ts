@@ -156,7 +156,7 @@ export async function buildStyle(base: Base, region: string): Promise<StyleSpeci
       tiles: [SATELLITE],
       tileSize: 256,
       maxzoom: 14,
-      attribution: '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by EOX (modified Copernicus Sentinel data 2020)',
+      attribution: '<a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> by EOX (modified Copernicus Sentinel data 2020), <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA</a>',
     },
     dem: { type: "raster-dem", tiles: [DEM], tileSize: 256, maxzoom: 12, encoding: "terrarium", attribution: "Elevation: Mapzen, SRTM" },
     hills: { type: "raster-dem", tiles: [DEM], tileSize: 256, maxzoom: 12, encoding: "terrarium" },

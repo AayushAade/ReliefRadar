@@ -6,7 +6,6 @@ import { useBoard } from "@/lib/store";
 import { useNow } from "@/lib/use";
 import { Button, cx, Empty, PriorityBadge, Toasts } from "../ui";
 import { Mark } from "../ui/logo";
-import { Backwater } from "./backwater";
 import { ReplayBar } from "./replay";
 
 const NAV = [
@@ -46,7 +45,7 @@ function Sidebar() {
         ))}
       </nav>
       <div className="relative mt-auto h-[230px] shrink [@media(max-height:680px)]:hidden">
-        <Backwater className="absolute inset-0 size-full" />
+        <img src="/img/rescue-side.webp" alt="" width={588} height={720} className="absolute inset-0 size-full object-cover [mask-image:linear-gradient(transparent,#000_45%,#000_66%,rgb(0_0_0/0.18)_80%)]" />
         <p className="absolute inset-x-0 bottom-5 text-center text-xs leading-relaxed font-medium text-[#c4d8f2]">
           India,
           <br />

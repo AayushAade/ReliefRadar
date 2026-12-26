@@ -271,14 +271,27 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="lp-section text-center" aria-labelledby="open">
-          <h2 id="open" className="lp-h2 mx-auto max-w-[17ch]">
-            Turn scattered signals into coordinated action
-          </h2>
-          <Link to="/dashboard" className={`${cta} mt-10 bg-[#1d6fc7] text-white hover:bg-[#2479d4]`}>
-            Open the dashboard
-          </Link>
-          <p className="mt-6 text-[14px] text-ink3">A prototype, not an emergency service. In an emergency in India, call 112.</p>
+        <section className="lp-close" aria-labelledby="open">
+          <picture>
+            <source media="(max-width: 700px)" srcSet="/img/rescue-tall.webp" width={980} height={1200} />
+            <img
+              src="/img/rescue.webp"
+              alt="Illustration: at dusk, a rescue boat shines its light on four people waiting on the roof of a flooded house."
+              width={2560}
+              height={1280}
+              loading="lazy"
+              decoding="async"
+            />
+          </picture>
+          <div className="relative">
+            <h2 id="open" className="lp-h2 mx-auto max-w-[17ch]">
+              Turn scattered signals into coordinated action
+            </h2>
+            <Link to="/dashboard" className={`${cta} mt-9 bg-[#1d6fc7] text-white hover:bg-[#2479d4]`}>
+              Open the dashboard
+            </Link>
+          </div>
+          <p className="relative mt-auto text-[14px] text-[#c4d8f2]">A prototype, not an emergency service. In an emergency in India, call 112.</p>
         </section>
       </main>
 
@@ -300,7 +313,11 @@ export default function Landing() {
             <a href="https://www.geonames.org" className="underline underline-offset-2">
               GeoNames
             </a>{" "}
-            (CC BY 4.0), state and district borders from{" "}
+            (CC BY 4.0) and{" "}
+            <a href="https://www.wikidata.org" className="underline underline-offset-2">
+              Wikidata
+            </a>
+            , state and district borders from{" "}
             <a href="https://www.geoboundaries.org" className="underline underline-offset-2">
               geoBoundaries
             </a>
@@ -313,10 +330,10 @@ export default function Landing() {
               OpenStreetMap
             </a>{" "}
             contributors, and{" "}
-            <a href="https://s2maps.eu" className="underline underline-offset-2">
-              Sentinel-2 cloudless
+            <a href="https://cloudless.eox.at" className="underline underline-offset-2">
+              EOxCloudless
             </a>{" "}
-            imagery by EOX (modified Copernicus Sentinel data 2020).
+            imagery by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2020, CC BY-NC-SA 4.0). The flooded street above is a 3D illustration, not a real place.
           </p>
         </div>
       </footer>
