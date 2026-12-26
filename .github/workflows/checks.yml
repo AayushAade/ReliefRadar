@@ -62,9 +62,12 @@ jobs:
         working-directory: frontend
       - run: npm run build
         working-directory: frontend
-      # Uses the Google Chrome that comes with the runner.
+      # Uses the Google Chrome that comes with the runner, which has no graphics card, so waits are longer.
       - run: npm run e2e
         working-directory: frontend
+        env:
+          JOBS: 2
+          PATIENCE: 4
 
   image:
     runs-on: ubuntu-latest

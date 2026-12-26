@@ -14,6 +14,8 @@ const ROOT = new URL("../../", import.meta.url).pathname;
 const PORT = Number(process.env.PORT ?? 8011);
 const BASE = `http://127.0.0.1:${PORT}`;
 const AXE = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
+/** How long to wait for something to appear. A machine without a graphics card draws the maps slowly, so it needs more. */
+const WAIT = 9000 * Number(process.env.PATIENCE ?? 1);
 const only = process.argv.slice(2);
 
 const data = mkdtempSync(join(tmpdir(), "reliefradar-e2e-"));
@@ -45,7 +47,7 @@ let browser;
 async function visit(path, { id, size = [1440, 900], quiet = [], ...options } = {}) {
   const context = await browser.newContext({ viewport: { width: size[0], height: size[1] }, extraHTTPHeaders: {}, ...options });
   const page = await context.newPage();
-  page.setDefaultTimeout(9000);
+  page.setDefaultTimeout(WAIT);
   const problems = [];
   const note = (text) => !quiet.some((q) => text.includes(q)) && problems.push(text);
   page.on("console", (m) => m.type() === "error" && note(m.text()));
@@ -62,7 +64,7 @@ async function visit(path, { id, size = [1440, 900], quiet = [], ...options } = 
 }
 const seen = (locator) => locator.first().waitFor({ state: "visible" });
 const text = (page, t) => seen(page.getByText(t));
-const until = async (what, check, ms = 9000) => {
+const until = async (what, check, ms = WAIT) => {
   const end = Date.now() + ms;
   for (;;) {
     if (await check()) return;
