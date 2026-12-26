@@ -158,10 +158,15 @@ class Reply(BaseModel):
 
 class Place(BaseModel):
     name: str = Field(min_length=1, max_length=80)
-    district: str = Field(max_length=40)
+    district: str = Field(max_length=60)
+    state: str = Field(max_length=60)
     lat: float = Field(ge=BOUNDS[0], le=BOUNDS[2])
     lon: float = Field(ge=BOUNDS[1], le=BOUNDS[3])
     operator: Name
+
+
+class Focus(BaseModel):
+    state: str | None = Field(default=None, max_length=60)
 
 
 class Split(BaseModel):
@@ -186,14 +191,15 @@ async def meta(request: Request) -> dict:
         "datasets": {"test": True, "humaid": bool(load_dataset("humaid")), "live": True},
         "filter_model": model() is not None,
         "evaluation": json.loads(path.read_text()) if path.exists() else None,
-        "places": len(gazetteer().places),
+        "places": gazetteer().count,
+        "states": sorted(gazetteer().states),
         "webhook": bool(settings().webhook_token),
     }
 
 
 @app.get("/api/places")
-async def places(q: str) -> list[dict]:
-    return [{"name": p.name, "district": p.district, "lat": p.lat, "lon": p.lon} for p in gazetteer().search(q[:60])]
+def places(q: str, near: str | None = None) -> list[dict]:
+    return [{"name": p.name, "district": p.district, "state": p.state, "lat": p.lat, "lon": p.lon} for p in gazetteer().search(q[:60], focus=near)]
 
 
 @app.post("/api/workspaces", dependencies=[limit("create", 40, 3600)])
@@ -237,8 +243,7 @@ async def replay(body: Control, ws: Board) -> dict:
 
 
 async def _receive(ws: Workspace, body: Report, source: Literal["report", "webhook"]) -> dict:
-    south, west, north, east = BOUNDS
-    here = (body.lat, body.lon) if body.lat is not None and body.lon is not None and south <= body.lat <= north and west <= body.lon <= east else None
+    here = (body.lat, body.lon) if body.lat is not None and body.lon is not None and gazetteer().in_india(body.lat, body.lon) else None
     message = await ws.add(body.text, source, coordinates=here, live=True)
     incident = ws.incidents.get(message.incident_id or "")
     return {"message": message.model_dump(), "incident": incident.model_dump() if incident else None}
@@ -259,7 +264,7 @@ async def report(body: Report, ws: Inbox) -> dict:
     """The public form. Says only what the sender needs to know, never what is on the board."""
     m = (await _receive(ws, body, "report"))["message"]
     x = m["extraction"]
-    return {"received": True, "understood": m["decision"]["keep"], "language": m["language"], "needs": x["needs"], "people": x["people"], "place": x["location"]["name"], "precision": x["location"]["precision"]}
+    return {"received": True, "understood": m["decision"]["keep"], "language": m["language"], "needs": x["needs"], "people": x["people"], "place": x["location"]["name"], "state": x["location"]["state"], "unsure": x["location"]["unsure"], "precision": x["location"]["precision"]}
 
 
 @app.post("/api/hooks/{code}", dependencies=[limit("hook", 120, 60)])
@@ -289,7 +294,16 @@ async def edit_reply(iid: str, body: Reply, ws: Board) -> dict:
 
 @app.post("/api/workspaces/{wid}/incidents/{iid}/location")
 async def set_location(iid: str, body: Place, ws: Board) -> dict:
-    return (await ws.set_location(iid, body.name, body.district, body.lat, body.lon, body.operator)).model_dump()
+    return (await ws.set_location(iid, body.name, body.district, body.state, body.lat, body.lon, body.operator)).model_dump()
+
+
+@app.post("/api/workspaces/{wid}/focus")
+async def set_focus(body: Focus, ws: Board) -> dict:
+    """The state this board covers. A name found in several states is read as the one in this state."""
+    if body.state and body.state not in gazetteer().states:
+        raise HTTPException(422, "Choose a state or union territory from the list.")
+    await ws.set_focus(body.state)
+    return {"focus": ws.focus}
 
 
 @app.post("/api/workspaces/{wid}/incidents/{iid}/split")

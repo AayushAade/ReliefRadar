@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-Language = Literal["en", "ml", "hi"]
+Language = Literal["en", "ml", "hi", "as", "bn", "gu", "kn", "mr", "or", "pa", "ta", "te", "ur", "xx"]
 Need = Literal["rescue", "medical", "water", "food", "shelter", "supplies"]
 Priority = Literal["critical", "high", "medium", "low"]
 MessageStatus = Literal["processing", "kept", "filtered", "duplicate", "failed"]
@@ -27,11 +27,15 @@ class Span(BaseModel):
 class Location(BaseModel):
     name: str | None = None
     district: str | None = None
+    state: str | None = None
     lat: float | None = None
     lon: float | None = None
     precision: Precision = "none"
     radius_km: float | None = None
     set_by_operator: bool = False
+    also: int = 0  # Other towns in India with the same name.
+    unsure: str | None = None  # A name that fits several places, so no point is given.
+    choices: int = 0
 
 
 class Extraction(BaseModel):
@@ -132,6 +136,7 @@ class Team(BaseModel):
     kind: str
     base: str
     district: str
+    state: str
     lat: float
     lon: float
     capacity: int

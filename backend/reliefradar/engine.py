@@ -12,10 +12,11 @@ from datetime import datetime
 
 from . import replies, teams
 from .ai import Reader, combine
-from .classify import decide, distress, is_safe_update
+from .classify import UNREAD, decide, distress, is_safe_update
 from .config import BACKEND, settings
 from .extract import extract, place_text, summarise
 from .geo import gazetteer, read_coordinates
+from .languages import NAMES
 from .merge import Evidence, best_match, score_match, similar
 from .models import Activity, Dataset, Decision, Extraction, Incident, Location, Message, Replay, Source, Stats
 from .score import priority, score
@@ -67,6 +68,7 @@ class Workspace:
         self.incidents: dict[str, Incident] = {}
         self.evidence: dict[str, Evidence] = {}
         self.teams = teams.roster()
+        self.focus: str | None = "Kerala" if dataset == "humaid" else None  # The state this board covers: a hint for shared names.
         self.next_incident = 1
         self.scored_at = start
 
@@ -105,7 +107,7 @@ class Workspace:
 
     def state(self) -> dict:
         return {
-            "id": self.id, "code": self.code, "rev": self.rev, "replay": self.replay.model_dump(), "speeds": SPEEDS[self.replay.dataset], "stats": self.stats().model_dump(),
+            "id": self.id, "code": self.code, "rev": self.rev, "focus": self.focus, "replay": self.replay.model_dump(), "speeds": SPEEDS[self.replay.dataset], "stats": self.stats().model_dump(),
             "messages": [m.model_dump() for m in self.messages.values()], "incidents": [i.model_dump() for i in self.incidents.values()], "teams": [t.model_dump() for t in self.teams.values()],
         }
 
@@ -120,7 +122,7 @@ class Workspace:
         tokens = set(phones or []) | set(phone_tokens(text, settings().phone_secret))
         language, romanised = detect_language(text)
         text = mask(text, g.names)
-        x = extract(text, coordinates)
+        x = extract(text, coordinates, self.focus)
         decision = decide(text, language, romanised, x)
         answer = None
         if self.reader:
@@ -129,8 +131,11 @@ class Workspace:
         async with self.lock:
             at = self.now() if at is None else at
             if answer:
-                x = combine(answer, x, self.reader.provider or "gemini")
+                x = combine(answer, x, self.reader.provider or "gemini", self.focus)
                 decision = self._second_opinion(text, x, decision, answer)
+            if decision.reason == UNREAD:
+                where = place_text(x.location, x.landmark)
+                x.summary = f"Message in {NAMES[language]} that needs a person to read it{f', sent about a place {where}' if where else ''}."
             seq = len(self.messages) + 1
             message = Message(id=f"m{seq}", seq=seq, source=source, text=text, language=language, romanised=romanised and language != "en", at=at, decision=decision, extraction=x)
             self.messages[message.id] = message
@@ -200,7 +205,8 @@ class Workspace:
         incident.area_report = incident.area_report or x.area_report
         if x.landmark and (not incident.landmark or (x.landmark[:1].isupper() and not incident.landmark[:1].isupper())):
             incident.landmark, incident.landmark_kind = x.landmark, x.landmark_kind
-        if rank[x.location.precision] > rank[incident.location.precision] and not incident.location.set_by_operator:
+        here, hint = incident.location, bool(x.location.unsure or x.location.state)
+        if (rank[x.location.precision] > rank[here.precision] or (rank[here.precision] == 0 and hint and not here.unsure)) and not here.set_by_operator:
             incident.location = x.location.model_copy()
         incident.summary = x.summary if first else summarise(self._as_extraction(incident))
 
@@ -225,7 +231,7 @@ class Workspace:
         if incident.status == "pending_review":
             incident.options = teams.suggest(incident, self.teams)
             fresh = replies.draft(incident)
-            incident.replies = {k: incident.replies.get(k, v) if k in incident.replies_edited else v for k, v in fresh.items()}
+            incident.replies = {**fresh, **{k: v for k, v in incident.replies.items() if k in incident.replies_edited}}
         if send:
             self.send_incident(incident)
 
@@ -295,6 +301,8 @@ class Workspace:
             incident = self._get(iid)
             if incident.reply_approved:
                 raise Refused("This reply is already approved. Reopen the incident to change it.")
+            if language not in incident.replies:
+                raise Refused("There is no draft in that language for this incident.")
             text = text.strip()
             if text:
                 incident.replies[language] = text
@@ -303,16 +311,21 @@ class Workspace:
             else:
                 incident.replies_edited = [x for x in incident.replies_edited if x != language]
                 incident.replies[language] = replies.draft(incident)[language]
-            incident.activity.append(self._activity(f"Edited the {dict(en='English', ml='Malayalam', hi='Hindi')[language]} reply" if text else "Restored the drafted reply", actor))
+            incident.activity.append(self._activity(f"Edited the {NAMES[language]} reply" if text else "Restored the drafted reply", actor))
             self.send_incident(incident)
             return incident
 
-    async def set_location(self, iid: str, name: str, district: str, lat: float, lon: float, actor: str) -> Incident:
+    async def set_focus(self, state: str | None) -> None:
+        async with self.lock:
+            self.focus = state
+            self.emit("focus", state)
+
+    async def set_location(self, iid: str, name: str, district: str, state: str, lat: float, lon: float, actor: str) -> Incident:
         async with self.lock:
             incident = self._get(iid)
-            incident.location = Location(name=name, district=district, lat=lat, lon=lon, precision="place", radius_km=1.5, set_by_operator=True)
+            incident.location = Location(name=name, district=district or None, state=state, lat=lat, lon=lon, precision="place", radius_km=1.5, set_by_operator=True)
             incident.summary = summarise(self._as_extraction(incident))
-            incident.activity.append(self._activity(f"Set the location to {name}, {district}", actor))
+            incident.activity.append(self._activity("Set the location to " + ", ".join(dict.fromkeys(p for p in (name, district, state) if p)), actor))
             self.refresh(incident)
             self.send_stats()
             return incident
@@ -459,6 +472,7 @@ class Workspace:
         ws.replay = Replay(**d["replay"])
         ws.replay.playing = ws.replay.dataset == "live"
         ws.rev = d["rev"]
+        ws.focus = d.get("focus")
         ws.messages = {m["id"]: Message(**m) for m in d["messages"]}
         ws.incidents = {i["id"]: Incident(**i) for i in d["incidents"]}
         for t in d["teams"]:

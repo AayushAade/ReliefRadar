@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# Kerala districts and state outline from geoBoundaries (ODbL 1.0).
-# Usage: tools/build_boundaries.sh <geoBoundaries-IND-ADM2.geojson>
+# India's outline, states and districts from geoBoundaries (ODbL 1.0). Run after build_places.py --name-districts.
+# Usage: tools/build_boundaries.sh <districts with names and states.geojson>
 set -euo pipefail
 src="$1"; root="$(cd "$(dirname "$0")/.." && pwd)"; out="$root/frontend/public/geo"; mkdir -p "$out"
-names='["Kasaragod","Kannur","Wayanad","Kozhikode","Malappuram","Palakkad","Thrissur","Ernakulam","Idukki","Kottayam","Alappuzha","Pathanamthitta","Kollam","Thiruvananthapuram"]'
-npx --yes mapshaper@0.6 "$src" \
-  -filter "$names.includes(shapeName)" -rename-fields name=shapeName -filter-fields name \
-  -simplify visvalingam weighted interval=150 keep-shapes -clean \
-  -o "$out/districts.geojson" precision=0.0001 format=geojson \
-  -dissolve2 -filter-islands min-area=3km2 -o "$out/kerala.geojson" precision=0.0001 format=geojson
-cp "$out/districts.geojson" "$root/backend/data/districts.geojson"
-ls -la "$out"
+mapshaper() { npx --yes mapshaper@0.6 "$@"; }
+mapshaper "$src" -simplify visvalingam weighted interval=700 keep-shapes -clean -o "$out/districts.geojson" precision=0.001 format=geojson \
+  -dissolve2 state -rename-fields name=state -filter-islands min-area=8km2 -o "$out/states.geojson" precision=0.001 format=geojson \
+  -dissolve2 -o "$out/india.geojson" precision=0.001 format=geojson
+# The server needs closer borders than the map, to say which district a point is in.
+mapshaper "$src" -simplify visvalingam weighted interval=350 keep-shapes -clean -o "$root/backend/data/districts.geojson" precision=0.001 format=geojson
+ls -la "$out" "$root/backend/data/districts.geojson"

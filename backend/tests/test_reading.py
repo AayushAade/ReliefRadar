@@ -44,6 +44,10 @@ def test_links_emails_and_private_handles_are_hidden():
     assert "t.co" not in out and "mail.com" not in out and "@someone" not in out and "@CMOKerala" in out
 
 
+def test_phone_numbers_in_indian_digits_are_hidden():
+    assert "[phone hidden]" in mask(clean("நம்பர் ௯௮௭௬௫௪௩௨௧௦")) and "[phone hidden]" in mask(clean("फोन ९८७६५ ४३२१०"))
+
+
 @pytest.mark.parametrize(("text", "code"), [("പന്തളത്ത് സഹായം വേണം", "ml"), ("मदद चाहिए", "hi"), ("Need help", "en"), ("Aluvayil vellam kayari sahayam venam", "ml"), ("ghar mein paani bhar gaya madad chahiye", "hi")])
 def test_language(text, code):
     assert detect_language(text)[0] == code
@@ -71,8 +75,14 @@ def test_coordinates_in_both_styles():
     assert "76" not in text and "30 people" in text
 
 
-def test_coordinates_outside_kerala_are_ignored():
-    assert read_coordinates("28.6139, 77.2090")[0] is None
+@pytest.mark.parametrize("point", ["31.5497, 74.3436", "27.7172, 85.3240", "23.8103, 90.4125", "6.9271, 79.8612", "15.000, 70.000"])
+def test_coordinates_outside_india_are_ignored(point):
+    assert read_coordinates(point)[0] is None
+
+
+@pytest.mark.parametrize("point", ["28.6139, 77.2090", "35.9208, 74.3080", "27.5860, 91.8690", "11.6234, 92.7265", "10.5669, 72.6420", "8.0883, 77.5385", "23.7337, 69.0600"])
+def test_coordinates_anywhere_in_india_are_read(point):
+    assert read_coordinates(point)[0]
 
 
 @pytest.mark.parametrize(("text", "n"), [

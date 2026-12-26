@@ -2,41 +2,87 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
+
 from .extract import NEED_TEXT, join
-from .geo import km
+from .geo import fold, gazetteer, km
 from .models import Incident, Team, TeamOption
 
-_ROSTER = [
-    ("boat-aluva", "Boat Unit, Aluva", "Boat rescue", "Aluva", "Ernakulam", 10.1076, 76.3516, 12, ["rescue", "food", "water"]),
-    ("boat-paravur", "Boat Unit, North Paravur", "Boat rescue", "North Paravur", "Ernakulam", 10.1450, 76.2290, 12, ["rescue", "food", "water"]),
-    ("medic-kochi", "Medical Unit, Kochi", "Medical", "Kochi", "Ernakulam", 9.9399, 76.2602, 6, ["medical"]),
-    ("boat-chengannur", "Boat Unit, Chengannur", "Boat rescue", "Chengannur", "Alappuzha", 9.3183, 76.6111, 12, ["rescue", "food", "water"]),
-    ("boat-kuttanad", "Country Boat Unit, Kuttanad", "Boat rescue", "Nedumudi", "Alappuzha", 9.4430, 76.4050, 8, ["rescue", "food", "water"]),
-    ("supply-alappuzha", "Supply Unit, Alappuzha", "Relief supplies", "Alappuzha", "Alappuzha", 9.4981, 76.3388, 400, ["food", "water", "shelter", "supplies"]),
-    ("medic-thiruvalla", "Medical Boat, Thiruvalla", "Medical", "Thiruvalla", "Pathanamthitta", 9.3835, 76.5741, 6, ["medical", "rescue"]),
-    ("fire-ranni", "Fire and Rescue Unit, Ranni", "Fire and rescue", "Ranni", "Pathanamthitta", 9.3860, 76.7850, 10, ["rescue", "medical"]),
-    ("fire-chalakudy", "Fire and Rescue Unit, Chalakudy", "Fire and rescue", "Chalakudy", "Thrissur", 10.3010, 76.3330, 10, ["rescue", "medical"]),
-    ("supply-thrissur", "Supply Unit, Thrissur", "Relief supplies", "Thrissur", "Thrissur", 10.5276, 76.2144, 400, ["food", "water", "shelter", "supplies"]),
-    ("hill-idukki", "Hill Rescue Unit, Idukki", "Landslide rescue", "Cheruthoni", "Idukki", 9.8480, 76.9650, 14, ["rescue", "medical"]),
-    ("hill-wayanad", "Hill Rescue Unit, Wayanad", "Landslide rescue", "Kalpetta", "Wayanad", 11.6080, 76.0830, 14, ["rescue", "medical"]),
-    ("supply-malappuram", "Supply Unit, Malappuram", "Relief supplies", "Nilambur", "Malappuram", 11.2770, 76.2260, 300, ["food", "water", "shelter", "supplies"]),
-    ("fire-kozhikode", "Fire and Rescue Unit, Kozhikode", "Fire and rescue", "Kozhikode", "Kozhikode", 11.2588, 75.7804, 10, ["rescue", "medical"]),
-    ("volunteer-kottayam", "Volunteer Unit, Kottayam", "Local volunteers", "Kottayam", "Kottayam", 9.5916, 76.5222, 20, ["rescue", "food", "water", "supplies"]),
-    ("volunteer-kollam", "Volunteer Boat Unit, Kollam", "Local volunteers", "Kollam", "Kollam", 8.8932, 76.6141, 16, ["rescue", "food", "water"]),
-]
+KINDS = {
+    "boat": ("Boat Unit", "Boat rescue", 12, ["rescue", "food", "water"]),
+    "medic": ("Medical Unit", "Medical", 6, ["medical"]),
+    "supply": ("Supply Unit", "Relief supplies", 400, ["food", "water", "shelter", "supplies"]),
+    "fire": ("Fire and Rescue Unit", "Fire and rescue", 10, ["rescue", "medical"]),
+    "hill": ("Hill Rescue Unit", "Landslide rescue", 14, ["rescue", "medical"]),
+    "volunteer": ("Volunteer Unit", "Local volunteers", 20, ["rescue", "food", "water", "supplies"]),
+}
+# Placed in towns that often flood or act as relief hubs. Coordinates come from the place data.
+BASES = {
+    "Andaman and Nicobar": "Port Blair: boat",
+    "Andhra Pradesh": "Vijayawada: boat supply; Visakhapatnam: medic; Rajahmundry: boat; Kurnool: fire",
+    "Arunachal Pradesh": "Itanagar: hill; Pasighat: boat",
+    "Assam": "Guwahati: supply medic; Silchar: boat; Dibrugarh: boat; Dhemaji: boat; Barpeta: volunteer",
+    "Bihar": "Patna: boat medic; Darbhanga: boat; Supaul: boat; Muzaffarpur: supply; Bhagalpur: boat",
+    "Chandigarh": "Chandigarh: fire medic",
+    "Chhattisgarh": "Raipur: fire medic",
+    "Delhi": "Delhi: boat medic",
+    "Goa": "Panaji: fire",
+    "Gujarat": "Vadodara: boat; Surat: boat; Ahmedabad: medic; Rajkot: supply",
+    "Haryana": "Karnal: boat",
+    "Himachal Pradesh": "Shimla: hill; Kullu: hill; Mandi: medic",
+    "Jammu and Kashmir": "Srinagar: boat medic; Jammu: boat; Anantnag: volunteer",
+    "Jharkhand": "Ranchi: medic; Sahibganj: boat",
+    "Karnataka": "Bengaluru: fire medic; Belagavi: boat; Madikeri: hill; Kalaburagi: supply",
+    "Kerala": "Aluva: boat; North Paravur: boat; Kochi: medic; Chengannur: boat; Nedumudi: boat; Alappuzha: supply; Thiruvalla: medic; Ranni: fire; Chalakudy: fire; Thrissur: supply; Cheruthoni: hill; Kalpetta: hill; Nilambur: supply; Kozhikode: fire; Kottayam: volunteer; Kollam: volunteer",
+    "Ladakh": "Leh: hill",
+    "Lakshadweep": "Kavaratti: medic",
+    "Madhya Pradesh": "Bhopal: medic; Jabalpur: boat; Gwalior: boat",
+    "Maharashtra": "Mumbai: boat medic; Kolhapur: boat; Sangli: boat; Nagpur: supply; Pune: medic",
+    "Manipur": "Imphal: boat medic",
+    "Meghalaya": "Shillong: hill; Tura: boat",
+    "Mizoram": "Aizawl: hill",
+    "Nagaland": "Dimapur: fire",
+    "Odisha": "Bhubaneswar: medic; Puri: boat; Kendrapara: boat; Balasore: supply",
+    "Puducherry": "Puducherry: boat",
+    "Punjab": "Gurdaspur: boat; Ludhiana: medic",
+    "Rajasthan": "Jaipur: medic; Kota: boat; Barmer: supply",
+    "Sikkim": "Gangtok: hill",
+    "Tamil Nadu": "Chennai: boat medic; Cuddalore: boat; Nagapattinam: supply; Udhagamandalam: hill; Thoothukudi: boat",
+    "Telangana": "Hyderabad: boat medic; Warangal: boat",
+    "Tripura": "Agartala: boat",
+    "Uttar Pradesh": "Lucknow: medic; Gorakhpur: boat; Prayagraj: boat; Varanasi: boat; Bahraich: boat; Agra: supply",
+    "Uttarakhand": "Dehradun: medic; Joshimath: hill; Haridwar: boat",
+    "West Bengal": "Kolkata: boat medic; Siliguri: hill; Gosaba: boat; Malda: supply",
+}
+
+
+@lru_cache
+def _units() -> tuple[Team, ...]:
+    g, out = gazetteer(), []
+    for state, line in BASES.items():
+        for base in line.split(";"):
+            town, kinds = (part.strip() for part in base.split(":"))
+            known = [p for p in [*g.latin.get(fold(town), []), *g.villages.named(fold(town))] if p.tier and p.state == state]
+            p = max(known, key=lambda p: (-p.tier, p.pop))
+            for kind in kinds.split():
+                name, label, capacity, skills = KINDS[kind]
+                out.append(Team(id=f"{kind}-{town.lower().replace(' ', '-')}", name=f"{name}, {town}", kind=label, base=town, district=p.district, state=state, lat=p.lat, lon=p.lon, capacity=capacity, skills=skills))
+    return tuple(out)
 
 
 def roster() -> dict[str, Team]:
-    keys = ("id", "name", "kind", "base", "district", "lat", "lon", "capacity", "skills")
-    return {row[0]: Team(**dict(zip(keys, row, strict=True))) for row in _ROSTER}
+    return {t.id: t.model_copy(deep=True) for t in _units()}
 
 
 def suggest(incident: Incident, teams: dict[str, Team], limit: int = 3) -> list[TeamOption]:
+    here = incident.location
+    if here.lat is None:  # Nobody can be sent to an unknown place, but a known state narrows the choice.
+        teams = {k: t for k, t in teams.items() if here.state and t.state == here.state}
     if not incident.needs:
         return []
-    here = incident.location
     medical_first = "Medical emergency" in incident.danger or "Pregnant" in incident.vulnerable
-    primary = "medical" if "medical" in incident.needs and (medical_first or "rescue" not in incident.needs) else incident.needs[0]
+    cut_off = "rescue" in incident.needs and {"On a roof or upper floor", "Trapped", "Water rising"} & set(incident.danger)
+    primary = "medical" if "medical" in incident.needs and not cut_off and (medical_first or "rescue" not in incident.needs) else "rescue" if cut_off else incident.needs[0]
     ranked = []
     for team in teams.values():
         if primary not in team.skills:

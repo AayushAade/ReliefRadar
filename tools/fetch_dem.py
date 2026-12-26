@@ -1,4 +1,4 @@
-"""Download the elevation tiles that cover Kerala (AWS Terrain Tiles, Terrarium encoding).
+"""Download the elevation tiles that cover India (AWS Terrain Tiles, Terrarium encoding).
 
 Usage: python tools/fetch_dem.py <cache dir>
 """
@@ -8,7 +8,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-W, S, E, N, Z = 74.6, 8.0, 77.7, 13.0, 9
+W, S, E, N, Z = 66.5, 5.5, 99.0, 38.5, 7
 
 
 def tile(lon, lat, z=Z):

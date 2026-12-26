@@ -13,6 +13,8 @@ from functools import lru_cache
 from pathlib import Path
 
 from . import lexicon as lx
+from .geo import gazetteer
+from .languages import FULL
 from .models import Decision, Extraction
 from .text import PHONE_MARK
 
@@ -26,12 +28,28 @@ REASONS = {
     "infrastructure_and_utility_damage": "News or information",
     "caution_and_advice": "Advice or warning",
     "displaced_people_and_evacuations": "News or information",
+    "missing_or_found_people": "Missing person notice",
     "not_humanitarian": "Unrelated",
     "requests_or_urgent_needs": "General appeal",
 }
 NOISE_REASONS = {"prayer": "Prayer or support", "appeal": "Donation or volunteering", "offer": "Offer of help", "news": "News or information", "thanks": "Prayer or support"}
+PLACE = "zplace"
 REQUEST = "requests_or_urgent_needs"
+UNREAD = "Needs a person to read it"
 KEEP_AT = 4
+
+
+@lru_cache
+def _places() -> tuple[frozenset[str], re.Pattern[str]]:
+    g = gazetteer()
+    return frozenset(g.names), re.compile(rf"(?<![a-z])({'|'.join(sorted({*g.state_spelt, *g.state_joined}, key=len, reverse=True))})(?=[a-z]*)")
+
+
+def _without_places(text: str) -> str:
+    """Hide place names from the model, so what it learned in one flood carries over to the next one, somewhere else."""
+    names, states = _places()
+    text = states.sub(PLACE, text)
+    return re.sub(r"[a-z]+", lambda m: PLACE if m.group() in names else m.group(), text)
 
 
 class FilterModel:
@@ -46,6 +64,7 @@ class FilterModel:
     @staticmethod
     def tokens(text: str) -> list[str]:
         s = re.sub(r"\[[a-z ]+\]|@\w+", " ", text.lower())
+        s = _without_places(s)
         s = re.sub(r"\d+", "0", s)
         words = re.findall(r"#?\w\w+", s)
         grams = [f"w:{w}" for w in words] + [f"b:{a} {b}" for a, b in zip(words, words[1:], strict=False)]
@@ -78,7 +97,7 @@ def model() -> FilterModel | None:
 def distress(text: str, x: Extraction) -> tuple[int, dict[str, int]]:
     """Score how clearly a message describes specific people in danger."""
     noise = {k: len(p.findall(text)) for k, p in lx.NOISE.items()}
-    specific = x.location.precision in ("gps", "place")
+    specific = x.location.precision in ("gps", "place") or bool(x.location.unsure)
     danger = set(x.danger) - {"Trapped"}
     # Someone at risk is named and asks for something: "grandmother needs medicine", "milk for the baby".
     person = bool(x.vulnerable) and bool(set(x.needs) - {"rescue", "supplies"})
@@ -121,7 +140,7 @@ def decide(text: str, language: str, romanised: bool, x: Extraction) -> Decision
     confidence = round(scores[label], 2) if scores and label else None
 
     # Without a place, a message must describe particular people, or it is an appeal for the whole state.
-    named = x.location.precision != "none"
+    named = x.location.precision != "none" or bool(x.location.unsure)
     particular = bool(x.people and x.people < 500) or bool(lx.CLOSE.search(text)) or len(set(x.danger) - {"Trapped"}) >= 2
     # Insulin, oxygen or a birth cannot wait for a better address: it is shown with its place marked unknown.
     acute = "medical" in x.needs and ("Medical emergency" in x.danger or "Pregnant" in x.vulnerable) and not any(noise.values())
@@ -129,7 +148,7 @@ def decide(text: str, language: str, romanised: bool, x: Extraction) -> Decision
     if not named and not (pressing and lx.CALL.search(text) and not x.area_report):
         score = min(score, KEEP_AT - 2)
 
-    asks = "Asks for help" if named else "Asks for help, place not given"
+    asks = "Asks for help, place unclear" if x.location.unsure else "Asks for help" if named else "Asks for help, place not given"
     if score >= KEEP_AT:
         agrees = label in (None, REQUEST)
         return Decision(keep=True, reason=asks, label=label, confidence=confidence, method="rules" if label is None else "model" if agrees else "safety_rule")
@@ -137,6 +156,10 @@ def decide(text: str, language: str, romanised: bool, x: Extraction) -> Decision
         return Decision(keep=True, reason=asks, label=label, confidence=confidence, method="model")
     if x.needs and lx.CALL.search(text) and score >= KEEP_AT - 1 and not named and not any(noise.values()):
         return Decision(keep=True, reason="Asks for help, place not given", label=label, confidence=confidence, method="safety_rule" if label else "rules")
+    # The word list for this language is short or missing, so silence from the rules proves nothing.
+    # The same goes for Hindi or Malayalam typed in Latin letters, which people spell in many ways.
+    if (language not in FULL or (romanised and language != "en")) and not any(noise.values()) and not lx.SAFE.search(text):
+        return Decision(keep=True, reason=UNREAD, method="safety_rule")
     if is_safe_update(text):
         return Decision(keep=False, reason="Says people are safe", label=label, confidence=confidence, method="rules")
     plain = loudest in ("prayer", "thanks") and not noise["appeal"]

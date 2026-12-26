@@ -7,9 +7,10 @@ import hmac
 import html
 import re
 import unicodedata
+from functools import lru_cache
+from pathlib import Path
 
-MALAYALAM = re.compile(r"[\u0d00-\u0d7f]")
-DEVANAGARI = re.compile(r"[\u0900-\u097f]")
+from .languages import DIGITS, by_script
 
 # People often type Malayalam and Hindi in Latin letters.
 ROMAN_ML = set(
@@ -23,10 +24,8 @@ PHONE = re.compile(r"(?<![\d.])(?:\+?91[\s-]*|0)?(?:[6-9]\d{4}[\s-]?\d{5}|[6-9]\
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 URL = re.compile(r"https?://\S+|www\.\S+")
 HANDLE = re.compile(r"@\w{2,}")
-OFFICIAL = {
-    "cmokerala", "keralasdma", "ndrfhq", "ndmaindia", "pmoindia", "indiannavy", "iaf_mcc", "adgpi", "indiacoastguard",
-    "kerala_rescue", "thekeralapolice", "defenceminindia", "imd_weather",
-}
+# Public bodies stay visible: chief ministers' offices, disaster authorities, response forces, police and the weather office.
+OFFICIAL = re.compile(r"(?:cmo[a-z_]*|cmofficeassam|[a-z_]*(?:sdma|ddma|sdrf|police)|ndrf\w{0,6}|ndmaindia|pmoindia|indiannavy|iaf_mcc|adgpi|indiacoastguard|kerala_rescue|defenceminindia|imd_?[a-z]*|cwcofficial\w*)", re.IGNORECASE)
 NAME = r"(?:(?:Mr|Mrs|Ms|Dr|Smt|Sri|Shri)\.?\s+)?[A-Z][a-z]+(?:\s+[A-Z][a-z]*){0,2}"
 PHONE_MARK, NAME_MARK = "[phone hidden]", "[name hidden]"
 NAME_BEFORE = re.compile(rf"(?<![#\w])({NAME})(\s*[:\-–.,(]*\s*)(?=\[phone hidden\])")
@@ -40,22 +39,34 @@ NOT_NAMES = {"Contact", "Call", "Phone", "Ph", "Mob", "Mobile", "Number", "No", 
 
 def clean(raw: str) -> str:
     """Undo HTML escapes, normalise Unicode and collapse whitespace."""
-    s = unicodedata.normalize("NFC", html.unescape(html.unescape(raw)))
+    s = unicodedata.normalize("NFC", html.unescape(html.unescape(raw))).translate(DIGITS)
     s = re.sub(r"[\u1f00-\u1fff]\w?", "", s)  # Broken emoji in the HumAID files.
     s = "".join(c for c in s if c in "\n\u200c\u200d" or unicodedata.category(c)[0] != "C")
     return re.sub(r"\s+", " ", s).strip()
 
 
+@lru_cache
+def english() -> frozenset[str]:
+    path = Path(__file__).resolve().parent.parent / "data/english_words.txt"
+    return frozenset(path.read_text().split()) if path.exists() else frozenset()
+
+
+def is_english(text: str) -> bool:
+    """False when few of the words are English, as in Tamil or Bengali typed in Latin letters."""
+    plain = re.sub(r"[#@]\w+|\[[a-z ]+\]", " ", text)
+    words = [w.lower() for w in re.findall(r"[A-Za-z]{3,}", plain)]
+    return len(words) < 4 or not english() or sum(w in english() for w in words) >= 0.35 * len(words)
+
+
 def detect_language(text: str) -> tuple[str, bool]:
     """Return (language code, written in Latin letters)."""
-    ml, hi = len(MALAYALAM.findall(text)), len(DEVANAGARI.findall(text))
-    if ml or hi:
-        return ("ml" if ml >= hi else "hi"), False
+    if script := by_script(text):
+        return script, False
     words = re.findall(r"[a-z]+", text.lower())
     ml, hi = sum(w in ROMAN_ML for w in words), sum(w in ROMAN_HI for w in words)
     if max(ml, hi) >= 2 and max(ml, hi) / max(len(words), 1) >= 0.2:
         return ("ml" if ml >= hi else "hi"), True
-    return "en", True
+    return ("en" if is_english(text) else "xx"), True
 
 
 def phone_tokens(text: str, secret: str) -> list[str]:
@@ -78,7 +89,7 @@ def mask(text: str, places: set[str] = frozenset()) -> str:
     s = EMAIL.sub("[email hidden]", s)
     s = PHONE.sub(PHONE_MARK, s)
     s = re.sub(r"(\[phone hidden\][\s,/&]*){2,}", PHONE_MARK + " ", s)
-    s = HANDLE.sub(lambda m: m.group() if m.group()[1:].lower() in OFFICIAL else "@user", s)
+    s = HANDLE.sub(lambda m: m.group() if OFFICIAL.fullmatch(m.group()[1:]) else "@user", s)
     s = re.sub(r"(@user[\s,]*){2,}", "@user ", s)
 
     def hide(name: str) -> str:

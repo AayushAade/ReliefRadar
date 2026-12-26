@@ -20,13 +20,19 @@ async def replayed():
     return ws
 
 
-async def test_forty_messages_become_nineteen_incidents(replayed):
-    s = replayed.stats()
+# The demo set covers all of India. The first set, all in Kerala, stays as a check that the wider reach broke nothing.
+SETS = {"india": BACKEND / "data/test_messages.json", "kerala": BACKEND / "tests/data/kerala_messages.json"}
+
+
+@pytest.mark.parametrize("name", SETS)
+async def test_every_label_in_both_message_sets_matches(name):
+    truth = json.loads(SETS[name].read_text(encoding="utf8"))["messages"]
+    ws = Workspace("t", None)
+    ws.rows = [dict(at=1000.0 + r["minute"] * 60, text=r["text"], source="test") for r in truth]
+    ws.replay.total = 40
+    await ws.control("finish")
+    s, replayed = ws.stats(), ws
     assert (s.total, s.incidents, s.filtered, s.duplicates) == (40, 19, 8, 1)
-
-
-async def test_every_label_in_the_test_set_matches(replayed):
-    truth = json.loads((BACKEND / "data/test_messages.json").read_text(encoding="utf8"))["messages"]
     owner = {}
     for t, m in zip(truth, replayed.messages.values(), strict=True):
         assert m.decision.keep == bool(t["incident"]), m.text
@@ -74,7 +80,7 @@ async def test_retweets_do_not_add_reports():
 async def test_a_plea_without_a_place_is_kept_and_marked():
     ws = await board("We are 5 people stuck on the roof, water still rising, please help")
     (incident,) = ws.incidents.values()
-    assert incident.location.precision == "none" and incident.options[0].distance_km is None
+    assert incident.location.precision == "none" and incident.options == []
     assert "exact location" in incident.replies["en"]
 
 
@@ -136,7 +142,7 @@ async def test_split_gives_the_report_its_own_incident():
 async def test_operator_location_is_not_overwritten():
     ws = await board("We are 5 people stuck on the roof, water still rising, please help us 9876543210")
     (incident,) = ws.incidents.values()
-    await ws.set_location(incident.id, "Edathua", "Alappuzha", 9.368, 76.474, "Asha")
+    await ws.set_location(incident.id, "Edathua", "Alappuzha", "Kerala", 9.368, 76.474, "Asha")
     await ws.add("5 people stuck in Ranni, please help us. 9876543210", "report", at=1100.0)
     assert incident.location.name == "Edathua"
 
@@ -156,7 +162,41 @@ async def test_state_survives_a_restart(replayed):
     assert len(again.incidents) == 19
 
 
-async def test_replies_exist_in_three_scripts(replayed):
-    for i in replayed.incidents.values():
-        assert set(i.replies) == {"en", "ml", "hi"}
-        assert any("\u0d00" <= c <= "\u0d7f" for c in i.replies["ml"]) and any("\u0900" <= c <= "\u097f" for c in i.replies["hi"])
+@pytest.mark.parametrize(("place", "language", "first", "last"), [
+    ("Aluva", "ml", "\u0d00", "\u0d7f"), ("Velachery, Chennai", "ta", "\u0b80", "\u0bff"), ("Vijayawada", "te", "\u0c00", "\u0c7f"), ("Belagavi", "kn", "\u0c80", "\u0cff"),
+    ("Silchar", "as", "\u0980", "\u09ff"), ("Siliguri", "bn", "\u0980", "\u09ff"), ("Vadodara", "gu", "\u0a80", "\u0aff"), ("Gurdaspur", "pa", "\u0a00", "\u0a7f"), ("Kendrapara", "or", "\u0b00", "\u0b7f"), ("Sangli", "mr", "\u0900", "\u097f"),
+])
+async def test_replies_come_in_english_hindi_and_the_language_of_the_state(place, language, first, last):
+    ws = await board(f"Family of 6 trapped in {place}, please send a boat")
+    (incident,) = ws.incidents.values()
+    assert list(incident.replies) == ["en", "hi", language]
+    assert sum(first <= c <= last for c in incident.replies[language]) > 60 and "112" in incident.replies[language]
+
+
+async def test_a_name_shared_by_many_places_gets_no_pin():
+    ws = await board("9 people stuck on a rooftop in Rampur village, please send a boat")
+    (incident,) = ws.incidents.values()
+    assert incident.location.lat is None and incident.location.unsure == "Rampur" and incident.location.choices > 500
+    assert incident.options == [] and "not confirmed" in incident.summary
+
+
+async def test_the_state_a_board_covers_settles_a_shared_name():
+    ws = Workspace("t", None, "live")
+    await ws.set_focus("Himachal Pradesh")
+    await ws.add("9 people stuck on a rooftop in Hamirpur, please send a boat", "report", at=1000.0)
+    (incident,) = ws.incidents.values()
+    assert incident.location.state == "Himachal Pradesh" and incident.location.lat
+
+
+async def test_a_language_the_rules_cannot_read_goes_to_a_person():
+    ws = await board("سری نگر میں ہم پانچ لوگ چھت پر پھنسے ہیں", "ꯑꯩꯈꯣꯌ ꯌꯨꯝꯗ ꯂꯩꯔꯤ")
+    assert len(ws.incidents) == 2
+    assert "Message in Urdu that needs a person to read it" in ws.incidents["RR-1001"].summary
+
+
+async def test_units_are_suggested_near_the_incident_in_any_state():
+    from reliefradar.teams import BASES, roster
+    assert {t.state for t in roster().values()} == set(BASES) and len(BASES) >= 35
+    ws = await board("Family of 6 trapped in Dibrugarh, please send a boat")
+    (incident,) = ws.incidents.values()
+    assert incident.options[0].team_id == "boat-dibrugarh"

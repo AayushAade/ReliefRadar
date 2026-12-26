@@ -6,6 +6,7 @@ import re
 
 from . import lexicon as lx
 from .geo import gazetteer
+from .languages import HEADS, PEOPLE, YOUNG
 from .models import Extraction, Location, Span
 from .text import PHONE_MARK
 
@@ -14,19 +15,23 @@ WORD = "|".join(sorted((re.escape(w) for w in lx.NUMBER_WORDS), key=len, reverse
 PERSON = (
     r"(?:people|persons?|pple|ppl|members?|adults?|students?|patients?|kids|children|child|babies|women|men|elderly|elders|villagers|inmates|residents|others|souls|"
     r"പേ[രർ]\S*|ആളുക\S*|കുട്ടിക\S*|കുട്ടിയ\S*|രോഗിക\S*|അംഗങ്ങ\S*|"
+    rf"{PEOPLE}|{YOUNG}|"
     r"लोग\S*|जन|सदस्य\S*|बच्च\S*|मरीज\S*|बुजुर्ग\S*|perku?|per|aalukal|log|bacche)"
 )
 QUALIFIER = r"(?:(?:\+|plus|or more|more|old|elderly|small|little|young|sick|of my|of our|of us|other|stranded|bed ?ridden|പ്രായമായ|ചെറിയ|छोटे|बुजुर्ग)\s+){0,3}"
 COUNTS = [
     re.compile(rf"(?<![\d/:-])(?<!\d\.){NUM}\s*\+?\s*{QUALIFIER}{PERSON}", re.IGNORECASE),
-    re.compile(rf"(?<![\w\u0900-\u097f\u0d00-\u0d7f])({WORD})[\u0d00-\u0d7f]*\s+{QUALIFIER}{PERSON}", re.IGNORECASE),
+    re.compile(rf"(?<![\w\u0900-\u0d7f])({WORD})[\u0d00-\u0d7f]*\s+{QUALIFIER}{PERSON}", re.IGNORECASE),
+    re.compile(rf"(?<![\w\u0900-\u0d7f])({WORD})(?:জন|জণ|ଜଣ|જણ|जण)(?:\S*)"),  # Written as one word: "পাঁচজন".
 ]
+HEAD = re.compile("|".join(sorted(HEADS, key=len, reverse=True)))
+WHOLE = re.compile(rf"people|persons?|pple|ppl|members|villagers|residents|പേ[രർ]|ആളുക|അംഗങ്ങ|लोग|जन|सदस्य|\bper|aalukal|\blog\b|{PEOPLE}", re.IGNORECASE)
 FAMILY_OF = re.compile(rf"\b(?:family|group|team) of (?:{NUM}|({WORD}))\b", re.IGNORECASE)
 WE_ARE = re.compile(rf"\bwe(?: are|'re) ({NUM}|{WORD})(?! ?(?:km|hours|days))\b", re.IGNORECASE)
 SMALL_GROUP = re.compile(r"(?<![\d/:-])(?<!\d\.)(\d{1,2}) of (?:my|our) (?:\w+ ){0,3}(?:friends?|family|relatives|members)", re.IGNORECASE)
 ALONE = re.compile(r"\b(?:alone|by (?:himself|herself))\b|ഒറ്റയ്ക്ക|തനിച്ച|अकेल|\botta\w+k\b|\bakel\w+", re.IGNORECASE)
 PAIR = re.compile(r"\b(?:grandparents|(?:old|elderly|aged) (?:parents|couple)|my parents|couple)\b|ദമ്പതി|നും ഭാര്യയും|दंपति|दंपत्ति|पति-?पत्नी", re.IGNORECASE)
-SINGLE = re.compile(r"\b(?:a |the |an )?(?:pregnant (?:woman|lady)|(?:diabetic|heart|dialysis|kidney) patient|old (?:man|woman|lady)|my (?:mother|father|mom|mum|dad|uncle|aunt|grandmother|grandfather))\b(?! and\b)|ഗർഭിണിയായ സ്ത്രീ|गर्भवती महिला", re.IGNORECASE)
+SINGLE = re.compile(r"\b(?:a |the |an )?(?:pregnant (?:woman|lady)|(?:diabetic|heart|dialysis|kidney) patient|old (?:man|woman|lady)|my (?:mother|father|mom|mum|dad|uncle|aunt|grandmother|grandfather))\b(?! and\b)|ഗർഭിണിയായ സ്ത്രീ|गर्भवती महिला|(?:गरोदर|गर्भवती) महिले|গর্ভবতী মহিলা|ગર્ભવતી મહિલા|ਗਰਭਵਤੀ ਔਰਤ|கர்ப்பிணிப் பெண்|గర్భిణి మహిళ|ಗರ್ಭಿಣಿ ಮಹಿಳೆ|ଗର୍ଭବତୀ ମହିଳା", re.IGNORECASE)
 FAMILIES = re.compile(rf"(?<![\d/:-])(?<!\d\.){NUM}\s*\+?\s*(?:\w+ )?(?:families|കുടുംബങ്ങ\S*|परिवार\S*)", re.IGNORECASE)
 
 LANDMARK_NAME = re.compile(r"((?:[A-Z][\w.’']*\s+){1,4})$")
@@ -49,8 +54,9 @@ def read_people(text: str) -> tuple[int | None, Span | None]:
         for m in pattern.finditer(text):
             n = _number(m.group(1))
             if n and n < 200_000:
-                whole = bool(re.search(r"people|persons?|pple|ppl|members|villagers|residents|പേ[രർ]|ആളുക|അംഗങ്ങ|लोग|जन|सदस्य|\bper|aalukal|\blog\b", m.group(), re.IGNORECASE))
-                found.append((n, m.start(), m.end(), whole))
+                found.append((n, m.start(), m.end(), bool(WHOLE.search(m.group()))))
+    if m := HEAD.search(text):
+        found.append((HEADS[m.group()], m.start(), m.end(), True))
     if m := FAMILY_OF.search(text):
         found.append((_number(m.group(1) or m.group(2)) or 0, m.start(), m.end(), True))
     for pattern in (SMALL_GROUP, WE_ARE):
@@ -93,8 +99,8 @@ def read_landmark(text: str) -> tuple[str | None, str | None, Span | None]:
     return None, None, None
 
 
-def extract(text: str, coordinates: tuple[float, float] | None = None) -> Extraction:
-    """Text must already be masked."""
+def extract(text: str, coordinates: tuple[float, float] | None = None, focus: str | None = None) -> Extraction:
+    """Text must already be masked. `focus` is the state this board covers, if it covers one."""
     spans: list[Span] = []
 
     def collect(table: dict[str, re.Pattern[str]], kind: str) -> list[str]:
@@ -110,7 +116,7 @@ def extract(text: str, coordinates: tuple[float, float] | None = None) -> Extrac
     vulnerable = collect(lx.VULNERABLE, "vulnerable")
     if danger and "rescue" not in needs and {"Trapped", "On a roof or upper floor", "Water rising"} & set(danger):
         needs.insert(0, "rescue")
-    location, place_span = gazetteer().locate(text, coordinates)
+    location, place_span = gazetteer().locate(text, coordinates, focus)
     people, people_span = read_people(text)
     families, families_span = (None, None) if people else read_families(text)
     landmark, landmark_kind, landmark_span = read_landmark(text)
@@ -182,7 +188,12 @@ def place_text(location: Location, landmark: str | None) -> str:
     if location.precision == "district":
         spot = f"somewhere in {location.name} district"
     elif location.name:
-        spot = f"in {location.name}"
+        # "Rampur" alone would not tell a reader which one was meant.
+        spot = f"in {location.name}" + (f", {location.state}" if location.also and location.state != location.name else "")
+    elif location.unsure:
+        spot = f"in {location.unsure}{f', {location.state}' if location.state else ''} (exact place not confirmed)"
+    elif location.state:
+        spot = f"somewhere in {location.state}"
     else:
         spot = ""
     if landmark:

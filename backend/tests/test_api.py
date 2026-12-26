@@ -75,7 +75,7 @@ def test_place_search(client):
     assert client.get("/api/places", params={"q": "chengan"}).json()[0]["name"] == "Chengannur"
 
 
-ANSWER = {"asks_for_help": True, "reason": "Asks for help", "needs": ["rescue"], "people": 3, "danger": [], "vulnerable": ["Elderly"], "place": "Edathua", "district": "Alappuzha", "landmark": "", "summary": "Three people need rescue in Edathua."}
+ANSWER = {"asks_for_help": True, "reason": "Asks for help", "needs": ["rescue"], "people": 3, "danger": [], "vulnerable": ["Elderly"], "place": "Edathua", "district": "Alappuzha", "state": "Kerala", "landmark": "", "summary": "Three people need rescue in Edathua."}
 
 
 @pytest.fixture
