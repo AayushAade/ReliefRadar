@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import contextlib
+import os
+import secrets
 from functools import lru_cache
 from pathlib import Path
 
@@ -19,7 +22,7 @@ class Settings(BaseSettings):
     ai_per_minute: int = 12
     ai_timeout: float = 8.0
 
-    phone_secret: str = "change-me-in-production"
+    phone_secret: str = ""
     webhook_token: str = ""
     allowed_origins: str = "http://localhost:5173"
     data_dir: Path = BACKEND / "var"
@@ -28,6 +31,20 @@ class Settings(BaseSettings):
     workspace_hours: float = 12
 
 
+def _own_key(folder: Path) -> str:
+    """A random key made on first start and kept with the data, readable by this user only.
+
+    Phone numbers have few digits, so a hash made with a key that others know can be undone by trying every number.
+    """
+    path = folder / "phone.key"
+    folder.mkdir(parents=True, exist_ok=True)
+    with contextlib.suppress(FileExistsError), os.fdopen(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w") as f:
+        f.write(secrets.token_urlsafe(32))
+    return path.read_text()
+
+
 @lru_cache
 def settings() -> Settings:
-    return Settings()
+    found = Settings()
+    found.phone_secret = found.phone_secret or _own_key(found.data_dir)
+    return found

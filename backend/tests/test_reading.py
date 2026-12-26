@@ -1,6 +1,7 @@
 """Masking, place finding and extraction."""
 import pytest
 from reliefradar.classify import decide
+from reliefradar.config import settings
 from reliefradar.extract import extract, read_families, read_people
 from reliefradar.geo import gazetteer, read_coordinates
 from reliefradar.text import clean, detect_language, mask, phone_tokens
@@ -25,6 +26,19 @@ def test_phone_numbers_are_hidden(number):
 def test_same_phone_in_different_formats_gives_the_same_token():
     assert phone_tokens("call +91 98765 43210", "k") == phone_tokens("ph: 9876543210", "k")
     assert phone_tokens("call 9876543210", "k") != phone_tokens("call 9876543210", "other")
+
+
+def test_without_a_setting_the_server_makes_its_own_phone_key(tmp_path, monkeypatch):
+    monkeypatch.setenv("PHONE_SECRET", "")
+    monkeypatch.setenv("DATA_DIR", str(tmp_path / "one"))
+    first, again = settings.__wrapped__(), settings.__wrapped__()
+    assert len(first.phone_secret) >= 32
+    assert first.phone_secret == again.phone_secret, "a restart must still match earlier callers"
+    assert (tmp_path / "one/phone.key").stat().st_mode & 0o077 == 0, "other users must not read it"
+    monkeypatch.setenv("DATA_DIR", str(tmp_path / "two"))
+    assert settings.__wrapped__().phone_secret != first.phone_secret, "every install has its own"
+    monkeypatch.setenv("PHONE_SECRET", "chosen")
+    assert settings.__wrapped__().phone_secret == "chosen"
 
 
 def test_names_next_to_phone_numbers_are_hidden_but_places_stay():
