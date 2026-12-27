@@ -14,10 +14,10 @@ const FLOATS: { lang: Language; text: string; place: string; lon: number; lat: n
   { lang: "as", text: "পানী বাঢ়ি আছে, সহায় লাগে", place: "Majuli, Assam", lon: 94.17, lat: 26.95, className: "top-[17%] right-[4%]" },
   {
     lang: "en",
-    text: "Family of 6 trapped on the terrace near St Thomas church. Water is rising fast.",
-    place: "Chengannur, Kerala",
-    lon: 76.615,
-    lat: 9.318,
+    text: "Fire in our building, 5 people trapped on the third floor. Please send help.",
+    place: "Chennai, Tamil Nadu",
+    lon: 80.22,
+    lat: 12.98,
     className: "bottom-[13%] right-[4%]",
   },
 ];
@@ -198,35 +198,21 @@ export function Story({ hero }: { hero: ReactNode }) {
         {hero}
       </section>
 
-      <section className="lp-chapter" id="about" aria-labelledby="flood">
+      <section className="lp-chapter" id="about" aria-labelledby="crisis">
         <div className="lp-words">
-          <h2 id="flood" className="lp-h2">
-            When rivers rise, the pleas for help outrun the people reading them
+          <h2 id="crisis" className="lp-h2">
+            When disaster strikes, the pleas for help outrun the people reading them
           </h2>
           <p className="lp-copy mt-6">
-            In an average year, floods in India{" "}
-            <a
-              href="https://cwc.gov.in/sites/default/files/flood-management-india-statistical-report-2023.pdf"
-              className="text-ink underline decoration-line2 underline-offset-4 hover:decoration-focus"
-            >
-              claim 1,666 lives and cover 7.4 million hectares
-            </a>
-            , by the Central Water Commission's count for 1953 to 2021.
+            An earthquake, a landslide, a cyclone, a fire, a flood. Each time, people ask for help wherever they can, in whatever language comes first.
           </p>
           <p className="lp-copy mt-4">
-            In Kerala in 2018, families posted their location wherever they could. Volunteers had to work out who each person was, where they were and how urgent it was. Alerts
-            were scattered across accounts, and{" "}
-            <a
-              href="https://caravanmagazine.in/vantage/how-social-media-was-vital-to-rescue-efforts-during-the-kerala-floods"
-              className="text-ink underline decoration-line2 underline-offset-4 hover:decoration-focus"
-            >
-              many went unnoticed
-            </a>
-            .
+            Their messages land among prayers, news and donation drives. One family is reported five times. Another names a village that hundreds of places share. Someone has to
+            work out who each person is, where they are and how urgent it is, by hand.
           </p>
           <p className="mt-6 flex items-start gap-3 text-[14px] text-ink3">
             <span className="mt-1.5 h-2.5 w-6 shrink-0 rounded-full bg-[#3a9df5]" aria-hidden />
-            Bright blue marks land less than 20 metres above the sea. It shows how low the coasts and deltas lie, not where water will go.
+            Bright blue marks land less than 20 metres above the sea. It shows how low the coasts and deltas lie, not where a disaster will be.
           </p>
         </div>
       </section>
@@ -261,14 +247,14 @@ export function Story({ hero }: { hero: ReactNode }) {
           </p>
           <div className="mt-7 space-y-3">
             <Said lang="en">
-              <M k="people">Family of 6</M> <M k="danger">trapped</M> on the <M k="danger">terrace</M> near <M k="place">St Thomas church</M>, <M k="place">Chengannur</M>.{" "}
-              <M k="danger">Water is rising</M> fast, please send a boat.
+              Building <M k="danger">collapsed</M> near the <M k="place">Swaminarayan temple</M> in <M k="place">Bhuj</M>, <M k="people">4 people</M> <M k="danger">trapped</M>, please
+              send help
             </Said>
             <Said lang="en" out note="Set aside: prayer or support">
               Praying for everyone in Assam tonight. Stay strong, God bless you all.
             </Said>
             <Said lang="hi" out note="Set aside: donation or volunteering">
-              बिहार बाढ़ राहत कोष में दान करें, हर छोटी मदद मायने रखती है
+              राहत कोष में दान करें, हर छोटी मदद मायने रखती है
             </Said>
           </div>
         </div>
@@ -280,26 +266,26 @@ export function Story({ hero }: { hero: ReactNode }) {
             Connect
           </h2>
           <p className="lp-copy mt-5">
-            Three people write about the same family, each in a different language. They become one incident, not three rescues. If the details disagree, the reports stay apart.
+            Three people write about the same collapse, each in a different language. They become one incident, not three rescues. If the details disagree, the reports stay apart.
           </p>
           <ul className="lp-merge mt-7 space-y-2">
             <li>
-              <Said lang="en">Family of 6 trapped on the terrace near St Thomas church, Chengannur.</Said>
+              <Said lang="en">Building collapsed near the Swaminarayan temple in Bhuj, 4 people trapped, please send help</Said>
             </li>
             <li>
-              <Said lang="ml">ചെങ്ങന്നൂരിൽ പള്ളിക്ക് സമീപം ആറ് പേർ ടെറസിൽ കുടുങ്ങിക്കിടക്കുന്നു.</Said>
+              <Said lang="hi">भुज में स्वामीनारायण मंदिर के पास इमारत ढह गई, 4 लोग फंसे हैं, मदद भेजो</Said>
             </li>
             <li>
-              <Said lang="hi">चेंगन्नूर में चर्च के पास 6 लोग छत पर फंसे हैं, पानी बढ़ रहा है</Said>
+              <Said lang="gu">ભુજમાં સ્વામિનારાયણ મંદિર પાસે મકાન ધરાશાયી, 4 લોકો ફસાયા છે, મદદ મોકલો</Said>
             </li>
           </ul>
           <div className="lp-card mt-4 !border-[#4a6c9c] p-4">
             <div className="flex items-center gap-2.5">
-              <PriorityBadge value="critical" />
+              <PriorityBadge value="high" />
               <span className="ml-auto text-[13px] font-semibold tabular-nums">RR-1001</span>
             </div>
-            <p className="lp-h3 mt-2.5">Rescue needed in Chengannur</p>
-            <p className="mt-1 text-[14px] text-ink2">Same place, same church, same six people. Three reports, 80 of 100 for urgency.</p>
+            <p className="lp-h3 mt-2.5">Rescue needed in Bhuj</p>
+            <p className="mt-1 text-[14px] text-ink2">Same place, same temple, same four people. Three reports, 79 of 100 for urgency.</p>
           </div>
         </div>
       </section>
@@ -316,8 +302,8 @@ export function Story({ hero }: { hero: ReactNode }) {
           <div className="lp-card mt-7 p-4 text-[15px]">
             <div className="flex items-center gap-3">
               <div>
-                <p className="font-semibold">Boat Unit, Chengannur</p>
-                <p className="text-[13px] text-ink2">Covers rescue, based here. Demonstration roster.</p>
+                <p className="font-semibold">Fire and Rescue Unit, Rajkot</p>
+                <p className="text-[13px] text-ink2">Covers rescue, 157 km away. Demonstration roster.</p>
               </div>
               <span className="ml-auto">
                 <Chip tone="ok">
@@ -326,8 +312,8 @@ export function Story({ hero }: { hero: ReactNode }) {
                 </Chip>
               </span>
             </div>
-            <p lang="ml" className="mt-3 border-t border-sep pt-3 text-ink2">
-              നിങ്ങളുടെ അഭ്യർത്ഥനയ്ക്കായി ഒരു സംഘത്തെ നിയോഗിച്ചിട്ടുണ്ട് (ചെങ്ങന്നൂർ). സുരക്ഷിതമായ ഏറ്റവും ഉയർന്ന നിലയിലേക്കോ ടെറസിലേക്കോ മാറുക.
+            <p lang="gu" className="mt-3 border-t border-sep pt-3 text-ink2">
+              તમારી વિનંતી માટે એક બચાવ ટીમ નિયુક્ત કરવામાં આવી છે (ભુજ). કોઈનો જીવ તાત્કાલિક જોખમમાં હોય તો 112 પર કૉલ કરો.
             </p>
           </div>
         </div>

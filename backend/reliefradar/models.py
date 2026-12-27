@@ -113,6 +113,7 @@ class Incident(BaseModel):
     area_report: bool = False
     vulnerable: list[str] = Field(default_factory=list)
     danger: list[str] = Field(default_factory=list)
+    hazards: list[str] = Field(default_factory=list)
     landmark: str | None = None
     landmark_kind: str | None = None
     location: Location = Field(default_factory=Location)

@@ -11,7 +11,7 @@ const SAMPLES: { lang: string; text: string }[] = [
   { lang: "hi", text: "दरभंगा में दादी को दवा चाहिए, सड़क बंद है" },
   { lang: "ta", text: "வேளச்சேரியில் 8 பேர் மொட்டை மாடியில் சிக்கியுள்ளோம், தண்ணீர் ஏறுகிறது" },
   { lang: "bn", text: "ঘাটালে আমরা ৬ জন ছাদে আটকে আছি, জল বাড়ছে, নৌকা পাঠান" },
-  { lang: "en", text: "9 people stuck on a rooftop in Rampur, please send help" },
+  { lang: "en", text: "Fire in our house in Rampur, 3 people trapped, please send help" },
   { lang: "en", text: "Praying for all our brothers and sisters in Assam" },
 ];
 

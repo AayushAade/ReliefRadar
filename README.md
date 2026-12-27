@@ -1,7 +1,9 @@
 # ReliefRadar
 
-**From signals to safety.** ReliefRadar reads the flood of messages that follows a disaster anywhere in India and turns
-them into a short, ranked list of people who need help, on a map, with a team and a reply ready for a person to approve.
+**From signals to safety.** ReliefRadar reads the cries for help that follow a disaster anywhere in India, whether an
+earthquake, a landslide, a cyclone, a fire or a flood, and turns them into a short, ranked list of people who need help, on a map, with a team and a reply ready for a person to approve.
+
+![Cries for help in many languages fly onto one map of India](docs/media/hero.gif)
 
 ![The dashboard: a map of India with incidents, the most urgent one open beside it](frontend/public/img/dashboard.webp)
 
@@ -10,11 +12,9 @@ It is a prototype and not an emergency service. In an emergency in India, call *
 
 ## The problem
 
-When a river breaks its banks, people ask for help wherever they can: posts, forwards, texts, in whatever language and
+When disaster strikes, people ask for help wherever they can: posts, forwards, texts, in whatever language and
 script comes first. The pleas are buried under prayers, news and donation drives. The same family is reported five times.
-Place names are misspelled, shared by hundreds of villages, or missing. A control room has to read all of it by hand.
-
-In a set of 1,582 public tweets from the 2018 Kerala floods, 117 asked for help. That is about one in fourteen.
+Place names are misspelled, shared by hundreds of villages, or missing. Someone has to read all of it by hand.
 
 ## What it does
 
@@ -26,6 +26,10 @@ In a set of 1,582 public tweets from the 2018 Kerala floods, 117 asked for help.
 5. **Ranks** incidents from 0 to 100 with a score that is a plain sum anyone can check.
 6. **Suggests** the nearest suitable team and drafts a reply in the sender's language.
 7. **Waits.** Nothing is assigned or sent until a person approves it.
+
+| Three languages, one incident | A person approves |
+| --- | --- |
+| ![Three reports of one collapse in Bhuj join into one incident](docs/media/merge.gif) | ![An operator assigns a team in the dashboard](docs/media/approve.gif) |
 
 The incident list can be downloaded as a spreadsheet, with no phone numbers in it, for teams who work from paper or their own sheets.
 
@@ -70,6 +74,8 @@ flowchart LR
   A different landmark or a very different head count keeps two reports apart. Any merge can be split by hand.
 - **Never guess a place.** There are over a thousand Rampurs. If a name fits several places, the incident is marked as
   needing a location and the drafted reply asks for one. The language model is never allowed to give coordinates.
+- **Advice must fit the disaster.** Going up to the roof helps in a flood and can kill in a fire. Flood or landslide advice is
+  drafted only when the messages name that danger. Anything else gets a neutral reply that says to call 112.
 - **"We are safe" does not close an incident.** It raises a flag for a person to check.
 - **The team list is a demonstration** and is labelled that way. No real agency is shown as available.
 
@@ -159,7 +165,8 @@ cd frontend && npm run build && npm run e2e      # clicks through the real produ
 
 - The trained filter reads English only. Other languages rely on keyword rules, and no native speaker has checked those
   rules or the drafted replies yet.
-- HumAID holds only one Indian disaster. The filter needs messages from more Indian floods.
+- The filter learned from floods and storms only, and just one of them was in India. For earthquakes, fires and other disasters
+  the keyword rules do more of the work, and only a small set of written examples has been tested.
 - The rules were shaped partly by reading Kerala tweets, some of them from the test split, so the replay of real tweets
   looks a little better than a new disaster would. The classifier itself was never trained or tuned on them.
 - Distances to teams are straight lines. Flooded roads are not considered.
@@ -173,6 +180,7 @@ backend/data/          place data, word lists, trained filter, test messages
 backend/tests/
 frontend/src/          landing page and dashboard
 frontend/e2e/          browser checks
+docs/media/            the animations above and on the project page
 ml/                    training and measurement
 tools/                 scripts that build the data and the 3D scenes
 ```

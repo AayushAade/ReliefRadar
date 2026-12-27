@@ -17,6 +17,7 @@ from .config import BACKEND, settings
 from .extract import extract, place_text, summarise
 from .geo import gazetteer, read_coordinates
 from .languages import NAMES
+from .lexicon import hazards
 from .merge import Evidence, best_match, score_match, similar
 from .models import Activity, Dataset, Decision, Extraction, Incident, Location, Message, Replay, Source, Stats
 from .score import priority, score
@@ -228,6 +229,7 @@ class Workspace:
     def refresh(self, incident: Incident, send: bool = True) -> None:
         incident.score, incident.breakdown = score(incident, max(self.now(), incident.updated_at))
         incident.priority = priority(incident.score)
+        incident.hazards = hazards("\n".join(self.evidence[incident.id].texts))
         if incident.status == "pending_review":
             incident.options = teams.suggest(incident, self.teams)
             fresh = replies.draft(incident)
