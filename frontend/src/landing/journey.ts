@@ -19,7 +19,7 @@ export const STEPS: Record<string, Step> = {
   flood: { eye: [1.5, 1.6, 3.1], at: [0.72, 0, -0.1], shift: 0.2, water: 1, signals: 0.12, sorted: 0, merged: 0, teams: 0, rain: 1 },
   listen: { eye: [0.1, 3.3, 5.1], at: [0.12, 0.05, 0.2], shift: -0.2, water: 0.8, signals: 1, sorted: 0, merged: 0, teams: 0, rain: 0.5 },
   understand: { eye: [1.9, 1.7, 2.2], at: [0.85, 0.05, -0.45], shift: 0.2, water: 0.75, signals: 1, sorted: 1, merged: 0, teams: 0, rain: 0.15 },
-  connect: { eye: [-2.0, 1.6, 3.7], at: [-0.72, 0, 1.45], shift: -0.21, water: 0.7, signals: 1, sorted: 1, merged: 1, teams: 0, rain: 0 },
+  connect: { eye: [-2.7, 1.7, 2.3], at: [-1.35, 0, 0.0], shift: -0.21, water: 0.7, signals: 1, sorted: 1, merged: 1, teams: 0, rain: 0 },
   respond: { eye: [-0.5, 4.9, 4.2], at: [0.1, 0, 0.3], shift: 0.2, water: 0.55, signals: 1, sorted: 1, merged: 1, teams: 1, rain: 0 },
 };
 export type StepName = keyof typeof STEPS;
@@ -54,7 +54,7 @@ export function between(p: number, steps: Step[]): Step {
 export const PINS: { name: string; lon: number; lat: number; tone: "critical" | "high" | "medium"; from: [number, number] }[] = [
   { name: "Majuli", lon: 94.17, lat: 26.95, tone: "critical", from: [91.75, 26.18] },
   { name: "Darbhanga", lon: 85.9, lat: 26.15, tone: "critical", from: [85.14, 25.59] },
-  { name: "Chengannur", lon: 76.615, lat: 9.318, tone: "critical", from: [76.26, 9.94] },
+  { name: "Bhuj", lon: 69.67, lat: 23.25, tone: "high", from: [70.79, 22.29] },
   { name: "Chennai", lon: 80.22, lat: 12.98, tone: "critical", from: [79.13, 12.92] },
   { name: "Silchar", lon: 92.8, lat: 24.83, tone: "high", from: [91.88, 25.57] },
   { name: "Kendrapara", lon: 86.42, lat: 20.5, tone: "high", from: [85.83, 20.27] },

@@ -62,7 +62,7 @@ function Status() {
   return (
     <p className="mb-6 inline-flex h-8 items-center gap-2 rounded-full border border-line bg-panel/80 px-3.5 text-[13px] font-medium text-ink2" role="status">
       <span className={`size-2 rounded-full ${up ? "bg-live" : "bg-info"}`} />
-      {up ? "Running now" : "Flood response for India"}
+      {up ? "Running now" : "Disaster response for India"}
     </p>
   );
 }
@@ -76,7 +76,7 @@ const Hero = () => (
       to <span className="text-[#5fbbff]">Safety</span>
     </h1>
     <p className="lp-copy mt-6 max-w-[46ch]">
-      ReliefRadar turns scattered flood messages from anywhere in India into ranked, mapped rescue incidents that a coordinator can act on.
+      ReliefRadar turns scattered cries for help from any disaster, anywhere in India, into ranked, mapped rescue incidents that a coordinator can act on.
     </p>
     <div className="mt-8 flex flex-wrap gap-3">
       <Link to="/dashboard" className={`${cta} bg-[#1d6fc7] text-white hover:bg-[#2479d4]`}>
@@ -188,7 +188,8 @@ export default function Landing() {
                 <p className="lp-copy mt-2 !text-[16px]">
                   On {RESULTS.tested.toLocaleString("en-IN")} tweets from the 2018 Kerala floods that it had not been trained on, the filter agreed with human labels{" "}
                   {Math.round(RESULTS.accuracy * 100)}% of the time. Keywords alone managed {Math.round(RESULTS.keywordAccuracy * 100)}%. Trained again without a single tweet from
-                  Kerala, it still beat them, which is what a new flood somewhere else would look like.
+                  Kerala, it still beat them, which is closer to what a new place would look like. It has only learned from floods and storms, so in other disasters it leans more on the
+                  keyword rules.
                 </p>
                 <table className="mt-6 w-full text-[15px]">
                   <caption className="sr-only">Weighted F1 score on real tweets</caption>
@@ -218,7 +219,7 @@ export default function Landing() {
                 <p className="lp-h3">Joining reports</p>
                 <p className="lp-copy mt-2 !text-[16px]">
                   Our 40 test messages, from 14 states and in 12 languages, come out as the 19 incidents we expect, with every need, head count and place correct. We wrote those
-                  messages ourselves and tuned against them, so this shows the system behaves as designed, not how it would do in a real flood.
+                  messages ourselves and tuned against them, so this shows the system behaves as designed, not how it would do in a real disaster.
                 </p>
                 <p className="lp-h3 mt-10">Where it is weak</p>
                 <p className="lp-copy mt-2 !text-[16px]">

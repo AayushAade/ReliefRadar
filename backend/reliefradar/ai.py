@@ -23,7 +23,7 @@ from .geo import gazetteer
 from .models import Extraction
 
 log = logging.getLogger("reliefradar.ai")
-VERSION = "3"
+VERSION = "4"
 NEEDS = ["rescue", "medical", "water", "food", "shelter", "supplies"]
 DANGER = ["Water rising", "On a roof or upper floor", "Trapped", "No food or water", "Medical emergency", "Landslide or collapse"]
 VULNERABLE = ["Elderly", "Children", "Pregnant", "Patient or disabled"]
@@ -46,7 +46,7 @@ SCHEMA = {
     },
     "required": ["asks_for_help", "reason", "needs", "people", "danger", "vulnerable", "place", "district", "state", "landmark", "summary"],
 }
-PROMPT = """You read messages sent during floods, cyclones and landslides anywhere in India, and return facts for rescue coordinators.
+PROMPT = """You read messages sent during floods, cyclones, landslides, earthquakes, fires and other disasters anywhere in India, and return facts for rescue coordinators.
 Messages may be in English or any Indian language, including Indian languages typed in Latin letters.
 Many Indian towns share a name. Give a district or state only when the message itself does.
 Use only what the message says. Never guess a number, a place or a condition. If something is not stated, leave it empty.

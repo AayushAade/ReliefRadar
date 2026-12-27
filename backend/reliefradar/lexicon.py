@@ -194,3 +194,37 @@ LANDMARKS: dict[str, re.Pattern[str]] = {
     "colony": rx(r"\bcolony\b", "കോളനി", "कॉलोनी"),
     "old age home": rx(r"\bold age home\b", "വൃദ്ധസദന", "वृद्धाश्रम"),
 }
+
+
+# What kind of disaster a message describes. It decides the safety advice and which teams suit, so a wrong answer can hurt.
+# These lists were written without a native speaker. A missed word leads to the neutral reply, which is safe anywhere.
+HAZARDS: dict[str, re.Pattern[str]] = {
+    "fire": rx(
+        r"\bfires?\b(?! (?:and rescue|brigade|station|force|service|engine))", r"\bburn(?:ing|t|ed)?\b", r"\bflames?\b", r"\bsmoke\b", r"\bblast\b", r"\bexplosions?\b", r"\bgas leak\w*", r"\baag lag\w*",
+        r"(?<!\S)आग", "धुआँ", "धुआं", "विस्फोट", "আগুন", "জুই", r"(?<!\S)આગ", "ਅੱਗ", "ନିଆଁ", "தீப்பிடி", "தீ விபத்த", "தீயில்", "మంటల", "అగ్ని", "ಬೆಂಕಿ", "തീപിടി", "തീപ്പിടി",
+    ),
+    "earthquake": rx(
+        r"\bearth ?quakes?\b", r"\btremors?\b", r"\baftershocks?\b", r"\brubble\b", r"\bdebris\b", r"\b(?:building|house|wall|roof|school|bridge)s?(?: \w+){0,2} collaps\w*", r"\bcollapsed (?:building|house|wall|roof|school|bridge)\b", r"\bbhukamp\b",
+        "भूकंप", "भूकम्प", "मलबे", "ढह", "ভূমিকম্প", "ভূমিকম্প", "ভূঁইকঁপ", "ભૂકંપ", "ધરાશાયી", "ਭੂਚਾਲ", "ଭୂମିକମ୍ପ", "நிலநடுக்க", "பூகம்ப", "భూకంప", "ಭೂಕಂಪ", "ഭൂകമ്പ", "ഭൂചലന",
+    ),
+    "storm": rx(
+        r"\bcyclon\w*", r"\btornado\w*", r"\bhurricane\b", r"\btoofan\b", "चक्रवात", "तूफान", "तूफ़ान", "वादळ", "ঘূর্ণিঝড়", "ঘূৰ্ণীবতাহ", "વાવાઝોડ", "ਤੂਫ਼ਾਨ", "ਤੂਫਾਨ", "ବାତ୍ୟା", "புயல்", "తుఫాన", "ಚಂಡಮಾರುತ", "ചുഴലിക്കാറ്റ",
+    ),
+    "heat": rx(r"\bheat ?(?:wave|stroke)s?\b", r"(?<!\S)लू (?:लग|से)", "उष्माघात"),
+    "landslide": rx(
+        r"\bland ?(?:slides?|slip)\b", r"\bmud ?slides?\b", "भूस्खलन", "दरड", "ভূমিধস", "ভূমিস্খলন", r"(?<!\S)ধস", "ભૂસ્ખલન", "ਢਿੱਗਾਂ", "ଭୂସ୍ଖଳନ", "நிலச்சரிவு", "కొండచరియ", "ಭೂಕುಸಿತ", "ഉരുൾപൊട്ട", "മണ്ണിടിച്ചി",
+    ),
+    "flood": rx(
+        r"\bflood\w*", r"\bboats?\b", r"\bsubmerged\b", r"\binundat\w*", r"\bunder ?water\b", r"\bwater ?log\w*", r"\brising water\b", r"\bin (?:the )?water\b",
+        r"\bwater(?: level)? (?:\w+ ){0,3}(?:enter|ris|increas|com(?:e|ing)|came|fill|up to|reach|inside|everywhere|all around)\w*", r"\b(?:neck|chest|waist|knee)[- ](?:deep|high|level)\b",
+        r"\bbaa?dh\b", r"\bpaa?ni\b", r"\bnaav\b", r"\bvellam\b", r"\bvallam\b",
+        "बाढ़", "बाढ", "पानी", "नाव", r"(?<!\S)पूर(?!\S)", "पाण", "बोट", "വെള്ള", "പ്രളയ", "ബോട്ട", "വള്ളം", "বন্যা", "জল", "পানি", "নৌকা", "বানপানী", "পানী", r"(?<!\S)নাও", "પૂર", "પાણી", "હોડી", "બોટ",
+        "ਹੜ੍ਹ", "ਪਾਣੀ", "ਕਿਸ਼ਤੀ", "ବନ୍ୟା", "ପାଣି", "ଡଙ୍ଗା", "ବୋଟ", "வெள்ள", "தண்ணீர்", "படகு", "వరద", "నీరు", "నీళ్", "నీటి", "పడవ", "ಪ್ರವಾಹ", "ನೀರ", "ದೋಣಿ",
+    ),
+}
+
+
+def hazards(text: str) -> list[str]:
+    # Asking for drinking water says nothing about a flood.
+    dry = NEEDS["water"].sub(" ", text)
+    return [name for name, pattern in HAZARDS.items() if pattern.search(dry if name == "flood" else text)]

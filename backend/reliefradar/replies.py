@@ -148,11 +148,31 @@ def languages(incident: Incident) -> list[str]:
     return [code for code in dict.fromkeys(["en", "hi", *([local] if local else []), *incident.languages]) if code in REPLY]
 
 
+def advice(incident: Incident) -> str | None:
+    """Which safety advice fits, or None for the neutral reply.
+
+    Advice for one disaster can kill in another: going up to the roof helps in a flood and not in a fire. So advice is
+    given only when the messages name a hazard it was written for, and no other hazard that it would be wrong for.
+    """
+    seen = set(incident.hazards)
+    if seen & {"fire", "storm", "heat"}:
+        return None
+    if "landslide" in seen:  # Slides bring houses down, and keeping away from cracked walls is right for both.
+        return "landslide"
+    if "earthquake" in seen:
+        return None
+    if "medical" in incident.needs and "rescue" not in incident.needs:
+        return "medical"
+    if "flood" in seen or "Water rising" in incident.danger:
+        return "rescue" if "rescue" in incident.needs else "goods"
+    return None
+
+
 def draft(incident: Incident) -> dict[str, str]:
-    kind = "landslide" if "Landslide or collapse" in incident.danger else next((n for n in ("rescue", "medical") if n in incident.needs), "goods")
+    kind = advice(incident)
     out = {}
     for lang in languages(incident):
         t = dict(zip(KEYS, TEXT[lang], strict=True))
         opening = t["received"] if incident.location.precision == "none" else t["assigned"].format(place=f" ({_local_name(incident, lang)})")
-        out[lang] = f"{opening} {t[kind]} {t['urgent']}"
+        out[lang] = " ".join([opening, *([t[kind]] if kind else []), t["urgent"]])
     return out
